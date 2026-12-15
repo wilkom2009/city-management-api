@@ -1,0 +1,236 @@
+package com.wilkom.citymanagementapi.infrastructure.api.error;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityCodeConflictException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+class GlobalRestExceptionHandlerTest {
+
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void setUp() {
+		mockMvc = MockMvcBuilders.standaloneSetup(new ApiErrorTestController())
+				.setControllerAdvice(new GlobalRestExceptionHandler())
+				.build();
+	}
+
+	@Test
+	void malformedJsonUsesSanitizedInvalidRequestCode() throws Exception {
+		mockMvc.perform(post("/test/malformed")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+	}
+
+	@Test
+	void fieldValidationUsesStableCodeAndFieldMetadata() throws Exception {
+		mockMvc.perform(post("/test/validation")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"code\":\"SENSITIVE123\",\"name\":\"Valid Name\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.type").value("about:blank"))
+				.andExpect(jsonPath("$.title").value("Bad Request"))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errorCode").value("REQUEST_VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.detail").value("One or more request fields are invalid."))
+				.andExpect(jsonPath("$.errors[0].field").value("code"))
+				.andExpect(jsonPath("$.errors[0].message").value("The submitted value is invalid."))
+				.andExpect(content().string(not(containsString("SENSITIVE123"))));
+	}
+
+	@Test
+	void unexpectedFailureUsesSanitizedInternalErrorDetails() throws Exception {
+		mockMvc.perform(post("/test/failure")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.type").value("about:blank"))
+				.andExpect(jsonPath("$.title").value("Internal Server Error"))
+				.andExpect(jsonPath("$.status").value(500))
+				.andExpect(jsonPath("$.errorCode").value("INTERNAL_ERROR"))
+				.andExpect(jsonPath("$.detail").value("An unexpected error occurred."))
+				.andExpect(content().string(not(containsString("sensitive implementation detail"))));
+	}
+
+	@Test
+	void frameworkServerErrorsAreSanitizedWithoutLosingStatusOrHeaders() throws Exception {
+		mockMvc.perform(post("/test/framework-5xx"))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(header().string("Retry-After", "30"))
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(503))
+				.andExpect(jsonPath("$.title").value("Service Unavailable"))
+				.andExpect(jsonPath("$.errorCode").value("INTERNAL_ERROR"))
+				.andExpect(jsonPath("$.detail").value("An unexpected error occurred."))
+				.andExpect(content().string(not(containsString("sensitive framework detail"))));
+	}
+
+	@Test
+	void duplicateCodeUsesStableConflictCode() throws Exception {
+		mockMvc.perform(post("/test/conflict")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(409))
+				.andExpect(jsonPath("$.errorCode").value("MUNICIPALITY_CODE_CONFLICT"));
+	}
+
+	@Test
+	void onlyMunicipalityCodeConstraintViolationsAreReportedAsConflicts() throws Exception {
+		mockMvc.perform(post("/test/unique-violation")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.errorCode").value("MUNICIPALITY_CODE_CONFLICT"));
+	}
+
+	@Test
+	void unrelatedDatabaseIntegrityFailuresRemainInternalErrors() throws Exception {
+		mockMvc.perform(post("/test/database-failure")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.errorCode").value("INTERNAL_ERROR"));
+	}
+
+	@Test
+	void unknownMunicipalityUsesStableNotFoundCode() throws Exception {
+		mockMvc.perform(post("/test/not-found")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.errorCode").value("MUNICIPALITY_NOT_FOUND"));
+	}
+
+	@Test
+	void invalidMunicipalityIdUsesItsStableBadRequestCode() throws Exception {
+		mockMvc.perform(get("/test/municipality/not-a-uuid"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errorCode").value("INVALID_MUNICIPALITY_ID"));
+	}
+
+	@Test
+	void unsupportedHttpMethodRetainsFrameworkStatus() throws Exception {
+		mockMvc.perform(get("/test/conflict"))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string("Allow", containsString("POST")));
+	}
+
+	@RestController
+	static class ApiErrorTestController {
+
+		@PostMapping("/test/malformed")
+		void malformed(@RequestBody TestPayload payload) {
+		}
+
+		@PostMapping("/test/validation")
+		void validation(@Valid @RequestBody TestPayload payload) {
+		}
+
+		@PostMapping("/test/failure")
+		void failure() {
+			throw new RuntimeException("sensitive implementation detail");
+		}
+
+		@PostMapping("/test/framework-5xx")
+		void frameworkFailure() {
+			throw new FrameworkServiceUnavailableException();
+		}
+
+		@PostMapping("/test/conflict")
+		void conflict() {
+			throw new MunicipalityCodeConflictException();
+		}
+
+		@PostMapping("/test/unique-violation")
+		void uniqueViolation() {
+			throw new DataIntegrityViolationException("database failure",
+					new ConstraintViolationException("duplicate code", null, "municipality_code_unique"));
+		}
+
+		@PostMapping("/test/database-failure")
+		void databaseFailure() {
+			throw new DataIntegrityViolationException("database failure",
+					new ConstraintViolationException("invalid name", null, "municipality_name_length"));
+		}
+
+		@PostMapping("/test/not-found")
+		void notFound() {
+			throw new MunicipalityNotFoundException();
+		}
+
+		@GetMapping("/test/municipality/{id}")
+		void municipality(@PathVariable UUID id) {
+		}
+	}
+
+	record TestPayload(@Pattern(regexp = "[A-Z0-9]{6,10}") String code, @NotBlank String name) {
+	}
+
+	static class FrameworkServiceUnavailableException extends RuntimeException implements ErrorResponse {
+
+		private final HttpHeaders headers = new HttpHeaders();
+		private final ProblemDetail body = ProblemDetail.forStatusAndDetail(
+				HttpStatus.SERVICE_UNAVAILABLE, "sensitive framework detail");
+
+		FrameworkServiceUnavailableException() {
+			headers.set("Retry-After", "30");
+		}
+
+		@Override
+		public HttpStatusCode getStatusCode() {
+			return HttpStatus.SERVICE_UNAVAILABLE;
+		}
+
+		@Override
+		public HttpHeaders getHeaders() {
+			return headers;
+		}
+
+		@Override
+		public ProblemDetail getBody() {
+			return body;
+		}
+	}
+}

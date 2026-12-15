@@ -30,6 +30,8 @@ The identity provider and its provider-specific configuration remain pending dec
 
 **Primary Dependencies**: Keep Spring MVC; replace `spring-boot-h2console` and H2 with Spring Data JPA, PostgreSQL JDBC, and Flyway. Add Spring Security OAuth2 Resource Server/JWT and Bean Validation as needed. Use Spring Boot dependency management rather than selecting independent library versions. H2 Console is not part of the target runtime or test stack.
 
+**Java Coding Conventions**: Follow `AGENTS.md`: prefer records for immutable domain models, DTOs, commands, and results; enforce invariants in record constructors; use Lombok to reduce boilerplate; use `@RequiredArgsConstructor` for constructor injection, `@Slf4j` for logging, and `@Getter` with controlled constructors for JPA entities. Do not use `@Data` on JPA entities or add unnecessary setters.
+
 **Storage**: PostgreSQL; schema changes are versioned Flyway SQL migrations.
 
 **Testing**: JUnit Jupiter and Mockito for focused unit tests; Spring MVC/security tests for API behavior; Testcontainers PostgreSQL for persistence and concurrency integration tests.
@@ -59,7 +61,7 @@ The identity provider and its provider-specific configuration remain pending dec
 
 | Principle                                        | Assessment                                                                                                                                                                                                                                |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| I. Modular Monolith and Feature-Owned Boundaries | Pass. Organize municipality code under a feature package with domain, application, API, and persistence responsibilities; keep security configuration in the application security boundary.                                               |
+| I. Modular Monolith and Feature-Owned Boundaries | Pass. Organize municipality code under a feature package with domain, application, API, and persistence responsibilities; keep security configuration in the root `security` package.                                                       |
 | II. SOLID, KISS, and YAGNI                       | Pass. One aggregate, two operations, one table, and only the explicitly requested dependencies/features.                                                                                                                                  |
 | III. Test-Driven Development                     | Pass as an implementation constraint. Behavior changes will use focused Red-Green-Refactor tests, including concurrent duplicate registration and authorization cases.                                                                    |
 | IV. Security by Design                           | Pass. Validate signed JWTs on each request without server-side sessions; deny by default, authorize least-privilege roles per operation, validate inputs, and return sanitized errors with stable codes. Provider details remain pending. |
@@ -83,7 +85,7 @@ specs/001-municipality-registration-retrieval/
     └── openapi.yaml
 ```
 
-`tasks.md` is intentionally not created; task decomposition belongs to the later `/speckit-tasks` phase.
+`tasks.md` contains the approved task decomposition and is maintained separately; synchronize affected source paths in place rather than regenerating the artifact.
 
 ### Source Code (repository root)
 
@@ -93,22 +95,32 @@ src/
 │   ├── java/com/wilkom/citymanagementapi/
 │   │   ├── municipality/
 │   │   │   ├── api/
+│   │   │   │   ├── controller/
+│   │   │   │   ├── request/
+│   │   │   │   └── response/
 │   │   │   ├── application/
+│   │   │   │   ├── command/
+│   │   │   │   ├── exception/
+│   │   │   │   ├── result/
+│   │   │   │   └── service/
 │   │   │   ├── domain/
 │   │   │   └── infrastructure/persistence/
+│   │   ├── infrastructure/api/error/
 │   │   └── security/
 │   └── resources/
 │       └── db/migration/
 └── test/
     └── java/com/wilkom/citymanagementapi/
+        ├── infrastructure/api/error/
         ├── municipality/
-        │   ├── api/
-        │   ├── application/
+        │   ├── api/controller/
+        │   ├── application/service/
+        │   ├── domain/
         │   └── infrastructure/persistence/
         └── security/
 ```
 
-**Structure Decision**: Follow the constitution’s feature-owned modular monolith boundary. Keep municipality API, application, domain, and persistence concerns together under `municipality`; security configuration is cross-cutting and belongs in the root `security` package. Put versioned SQL migrations in Spring Boot’s standard `db/migration` resource path. The current repository contains only the Spring Boot entry point and context-load test, so this is a proposed feature structure rather than an extension of existing domain packages.
+Create subpackages only when they represent implemented responsibilities; do not create empty packages. **Structure Decision**: Follow the constitution’s feature-owned modular monolith boundary. Keep municipality API, application, domain, and persistence concerns together under `municipality`; put shared API error codes, ProblemDetail creation, and the `GlobalRestExceptionHandler` in root `infrastructure.api.error`. The global handler maps feature exceptions while business exceptions remain under `municipality.application.exception`. Security configuration is cross-cutting and belongs in the root `security` package. Put versioned SQL migrations in Spring Boot’s standard `db/migration` resource path.
 
 ## Complexity Tracking
 

@@ -40,19 +40,19 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Foundational tests before implementation
 
-- [ ] T013 [P] Add failing code-normalization and code-boundary unit tests in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
-- [ ] T015 [P] Add failing PostgreSQL migration/persistence tests for UUID, normalized code, uniqueness, and database constraints in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
-- [ ] T043 [P] Add failing centralized RFC 9457 response-handler tests for stable `errorCode` values, field validation metadata, malformed JSON, unknown ID, duplicate code, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityProblemDetailsTest.java`
+- [X] T013 [P] Add failing code-normalization and code-boundary unit tests in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
+- [X] T015 [P] Add failing PostgreSQL migration/persistence tests for UUID, normalized code, uniqueness, and database constraints in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
+- [X] T043 [P] Add failing RFC 9457 response-handler tests for stable `errorCode` values, field validation metadata, malformed JSON, unknown ID, duplicate code, framework 5xx sanitization, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java`
 
 **Dependencies**: T013 must fail before T006 and T017. T015 must fail before T005-T008. T043 must fail before T009.
 
 ### Executable foundational implementation
 
-- [ ] T005 Create the versioned Municipality schema migration in `src/main/resources/db/migration/V1__create_municipality.sql` with UUID primary key `id`, required `code` stored as `varchar(10)` matching `^[A-Z0-9]{6,10}$` and unique, and required `name` stored as `varchar(150)` with the approved 2-150-character invariant
-- [ ] T006 [P] Create the Municipality domain aggregate with UUID, normalized code, trimmed name, and immutable identifier in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
-- [ ] T007 [P] Create the Municipality JPA persistence model for required fields `id` as UUID, `code` as `varchar(10)` with the unique canonical value, and `name` as `varchar(150)` in `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityEntity.java`
-- [ ] T008 [P] Create the Spring Data Municipality repository in `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRepository.java`
-- [ ] T009 Implement the centralized RFC 9457 exception/response handler and complete stable `errorCode` catalog in `src/main/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityExceptionHandler.java`
+- [X] T005 Create the versioned Municipality schema migration in `src/main/resources/db/migration/V1__create_municipality.sql` with UUID primary key `id`, required `code` stored as `varchar(10)` matching `^[A-Z0-9]{6,10}$` and unique, and required `name` stored as `varchar(150)` with the approved 2-150-character invariant
+- [X] T006 [P] Create the Municipality domain aggregate with UUID, normalized code, trimmed name, and immutable identifier in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
+- [X] T007 [P] Create the Municipality JPA persistence model for required fields `id` as UUID, `code` as `varchar(10)` with the unique canonical value, and `name` as `varchar(150)` in `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityEntity.java`
+- [X] T008 [P] Create the Spring Data Municipality repository in `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRepository.java`
+- [X] T009 Implement shared RFC 9457 error codes, ProblemDetail creation, and global exception handling in `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java`, `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiProblemDetailFactory.java`, and `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandler.java`
 
 **Dependencies**: T005 depends on T015. T006-T008 depend on their corresponding domain/persistence tests and are independent after T005. T009 depends on T043.
 
@@ -72,7 +72,7 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Tests for User Story 1 before implementation
 
-- [ ] T014 [P] Add failing MVC registration tests for 201, field validation 400, malformed JSON 400, duplicate 409, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityRegistrationApiTest.java`
+- [ ] T014 [P] Add failing MVC registration tests for 201, field validation 400, malformed JSON 400, duplicate 409, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRegistrationApiTest.java`
 - [ ] T016 [P] Add failing PostgreSQL concurrency integration test proving exactly one equivalent code registration succeeds in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityConcurrencyIntegrationTest.java`
 - [ ] T045 Add explicit acceptance test that different municipalities may share the same valid name when their codes differ in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
 
@@ -80,9 +80,9 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Executable implementation for User Story 1
 
-- [ ] T017 Implement application-domain code normalization and validation: trim surrounding whitespace, reject non-ASCII input, require 6-10 ASCII letters/digits after trimming, and uppercase with `Locale.ROOT` in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
-- [ ] T019 Implement the registration application service and application-generated UUID in `src/main/java/com/wilkom/citymanagementapi/municipality/application/MunicipalityRegistrationService.java`
-- [ ] T020 Implement request/response mapping and duplicate-code translation for `MunicipalityCodeConflict` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/MunicipalityMapper.java`
+- [X] T017 Implement application-domain code normalization and validation: trim surrounding whitespace, reject non-ASCII input, require 6-10 ASCII letters/digits after trimming, and uppercase with `Locale.ROOT` in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
+- [ ] T019 Implement the registration application service and application-generated UUID in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationService.java`
+- [ ] T020 Implement request/response mapping and duplicate-code translation for `MunicipalityCodeConflict` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityMapper.java`
 
 **Dependencies**: T017 depends on T013. T019 depends on T017 and T016 and follows T006-T008. T020 depends on T019 and T009.
 
@@ -90,7 +90,7 @@ Blocked tasks must not be implemented or bypassed.
 
 - [ ] T037 Add focused unit tests for the approved name allowlist, Unicode code-point boundaries, case preservation, and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
 - [ ] T018 Implement name trimming and Unicode code-point validation for 2-150 characters using Unicode letters, U+0020 spaces, ASCII apostrophe (`'`), and ASCII hyphen-minus (`-`), with no additional Unicode normalization and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants, in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
-- [ ] T021 BLOCKED by T010-T012 and T018-T020 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityController.java`
+- [ ] T021 BLOCKED by T010-T012 and T018-T020 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
 
 **Dependencies**: T037 must fail before T018. T018 depends on T017 and T037 and is mandatory before T021. T021 depends on T018-T020 and remains blocked by T010-T012.
 
@@ -107,21 +107,21 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Tests for User Story 2 before implementation
 
-- [ ] T024 [P] Add failing MVC tests for 200 retrieval as ADMIN/READER request behavior, unknown UUID 404, invalid UUID 400, and sanitized 500 in `src/test/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityRetrievalApiTest.java`
-- [ ] T025 [P] Add failing application-service tests for exact UUID lookup and municipality-not-found mapping in `src/test/java/com/wilkom/citymanagementapi/municipality/application/MunicipalityRetrievalServiceTest.java`
+- [ ] T024 [P] Add failing MVC tests for 200 retrieval as ADMIN/READER request behavior, unknown UUID 404, invalid UUID 400, and sanitized 500 in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`
+- [ ] T025 [P] Add failing application-service tests for exact UUID lookup and municipality-not-found mapping in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`
 - [ ] T026 [P] Add failing PostgreSQL retrieval tests for persisted UUID, normalized code, and case-preserved name in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java`
 
 **Dependencies**: T024-T026 must fail before T027-T029.
 
 ### Executable implementation for User Story 2
 
-- [ ] T027 Implement municipality-by-UUID lookup in `src/main/java/com/wilkom/citymanagementapi/municipality/application/MunicipalityRetrievalService.java`
+- [ ] T027 Implement municipality-by-UUID lookup in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java`
 
 **Dependencies**: T027 depends on T025-T026 and T006-T008.
 
 ### Blocked implementation and verification for User Story 2
 
-- [ ] T029 BLOCKED by T010-T012 and T027 — Implement `GET /api/v1/municipalities/{id}` with ADMIN/READER authorization and 200/400/404 responses in `src/main/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityController.java`
+- [ ] T029 BLOCKED by T010-T012 and T027 — Implement `GET /api/v1/municipalities/{id}` with ADMIN/READER authorization and 200/400/404 responses in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
 - [ ] T030 [P] BLOCKED by T010-T012 — Verify JWT/role behavior for ADMIN and READER retrieval and deny missing, malformed, unrecognized, and other roles in `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java`
 - [ ] T031 BLOCKED until T027-T030 are complete — Verify the Red-Green-Refactor cycle for executable retrieval tests with `./mvnw -Dtest=MunicipalityRetrievalApiTest,MunicipalityRetrievalServiceTest,MunicipalityRetrievalIntegrationTest test`
 
@@ -141,7 +141,7 @@ Blocked tasks must not be implemented or bypassed.
 
 **Purpose**: Verify excluded functionality, Unicode-dependent edges, and cross-cutting concerns
 
-- [ ] T046 [P] Add explicit acceptance tests proving municipality updates, deletion, listing, pagination, and internal user-management operations are not exposed by the API or OpenAPI contract in `src/test/java/com/wilkom/citymanagementapi/municipality/api/MunicipalityScopeTest.java`
+- [ ] T046 [P] Add explicit acceptance tests proving municipality updates, deletion, listing, pagination, and internal user-management operations are not exposed by the API or OpenAPI contract in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
 - [ ] T038 [P] Remove all H2/H2 Console references and profiles from `pom.xml`, `src/main/resources/`, and `src/test/resources/`
 - [ ] T039 [P] Review all municipality and security code for secrets, SQL/logging disclosure, and OWASP input/output protections across `src/main/java/com/wilkom/citymanagementapi/`
 - [ ] T040 BLOCKED for manual JWT smoke tests by T010-T012, but executable for approved PostgreSQL/Testcontainers validation — Run the PostgreSQL and Testcontainers portions of `specs/001-municipality-registration-retrieval/quickstart.md`

@@ -1,14 +1,3 @@
-<!--
-Sync Impact Report:
-- Version change: 0.0.0 -> 1.0.0
-- Modified principles: none (initial constitution)
-- Added sections: Modular architecture; Engineering simplicity; Test-driven development;
-  Security by design; Database integrity; Decision approval; Evidence-based verification;
-  Additional Constraints; Development Workflow
-- Removed sections: none
-- Follow-up TODOs: none
--->
-
 # City Management API Constitution
 
 ## Core Principles
@@ -18,7 +7,14 @@ Sync Impact Report:
 The system MUST remain a modular monolith. Production code MUST be organized by feature,
 and each feature MUST follow layered responsibilities appropriate to its domain, application,
 and infrastructure concerns. Dependencies MUST point toward the feature's domain and avoid
-cross-feature coupling except through explicit public interfaces.
+cross-feature coupling except through explicit public interfaces. API components MUST be
+organized into controller, request, and response packages. Application components MUST be
+organized into service, command, result, and exception packages. Domain models and domain
+exceptions MUST remain separate. Feature persistence components MUST reside under
+`infrastructure.persistence`. Shared API error handling MUST reside under the application-level
+`infrastructure.api.error` package, while feature-specific business exceptions MUST remain
+within their owning feature and layer. Tests MUST mirror production package organization.
+Packages MUST represent implemented responsibilities; empty packages MUST NOT be created.
 
 ### II. SOLID, KISS, and YAGNI
 
@@ -86,4 +82,4 @@ The constitution uses semantic versioning: MAJOR removes or redefines governance
 MINOR adds or materially expands a principle or section, and PATCH makes clarification or
 wording-only refinements.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15

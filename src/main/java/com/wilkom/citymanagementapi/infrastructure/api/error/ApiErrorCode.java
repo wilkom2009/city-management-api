@@ -1,0 +1,12 @@
+package com.wilkom.citymanagementapi.infrastructure.api.error;
+
+public enum ApiErrorCode {
+	INVALID_REQUEST,
+	REQUEST_VALIDATION_FAILED,
+	INVALID_MUNICIPALITY_ID,
+	UNAUTHENTICATED,
+	FORBIDDEN,
+	MUNICIPALITY_NOT_FOUND,
+	MUNICIPALITY_CODE_CONFLICT,
+	INTERNAL_ERROR
+}
