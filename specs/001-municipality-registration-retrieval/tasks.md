@@ -25,10 +25,10 @@ Blocked tasks must not be implemented or bypassed.
 
 **Purpose**: Project initialization and approved infrastructure replacement
 
-- [ ] T001 Remove H2 and H2 Console dependencies and replace with Spring Data JPA, PostgreSQL JDBC, Flyway, OAuth2 Resource Server/JWT, and Bean Validation in `pom.xml`
-- [ ] T002 Add JUnit Jupiter, Mockito, Spring MVC/security test support, and Testcontainers PostgreSQL dependencies using Spring Boot dependency management in `pom.xml`
-- [ ] T003 [P] Replace H2-oriented application settings with approved external PostgreSQL property placeholders in `src/main/resources/application.yaml`
-- [ ] T004 [P] Update the Spring Boot context test for PostgreSQL-aware test configuration in `src/test/java/com/wilkom/citymanagementapi/CityManagementApiApplicationTests.java`
+- [X] T001 Remove H2 and H2 Console dependencies and replace with Spring Data JPA, PostgreSQL JDBC, Flyway, OAuth2 Resource Server/JWT, and Bean Validation in `pom.xml`
+- [X] T002 Add JUnit Jupiter, Mockito, Spring MVC/security test support, and Testcontainers PostgreSQL dependencies using Spring Boot dependency management in `pom.xml`
+- [X] T003 [P] Replace H2-oriented application settings with approved external PostgreSQL property placeholders in `src/main/resources/application.yaml`
+- [X] T004 [P] Update the Spring Boot context test for PostgreSQL-aware test configuration in `src/test/java/com/wilkom/citymanagementapi/CityManagementApiApplicationTests.java`
 
 **Dependencies**: T001 and T002 modify the same dependency manifest and must complete before T003. T003 and T004 modify different files and may run in parallel after setup dependencies.
 
