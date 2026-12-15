@@ -1,0 +1,290 @@
+openapi: 3.1.1
+info:
+  title: City Management API
+  version: 1.0.0
+  description: >
+    Versioned API for registering and retrieving municipalities. Authentication
+    is stateless: every request requires a valid signed JWT bearer token, and
+    the server does not create an HTTP session. Authorization denies access by
+    default; only the roles documented for each operation are permitted.
+  x-pending-decisions:
+    - Identity provider and issuer/JWKS, audience, accepted algorithms, key rotation, token lifetime, and clock-skew configuration.
+    - Confirmation of the roles claim representation with the selected identity provider.
+    - Unicode normalization and handling of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in municipality names.
+servers:
+  - url: /
+paths:
+  /api/v1/municipalities:
+    post:
+      operationId: registerMunicipality
+      summary: Register a municipality
+      description: >
+        ADMIN only. The server trims and uppercases a valid ASCII alphanumeric
+        code before storing it. It trims the name without changing its case.
+      security:
+        - bearerJwt: []
+      x-required-roles:
+        - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MunicipalityInput'
+            example:
+              code: "  ab1234 "
+              name: "  Sainte-Marie  "
+      responses:
+        '201':
+          description: Municipality registered.
+          headers:
+            Location:
+              description: URI of the newly registered municipality.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Municipality'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/municipalities/{id}:
+    get:
+      operationId: getMunicipality
+      summary: Retrieve a municipality
+      description: ADMIN and READER may retrieve any municipality by UUID.
+      security:
+        - bearerJwt: []
+      x-required-roles:
+        - ADMIN
+        - READER
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: System-generated municipality UUID.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Municipality found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Municipality'
+        '400':
+          description: The path identifier is not a valid UUID.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  securitySchemes:
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Signed JWT bearer token. Provider-specific issuer, key discovery,
+        audience, and verification configuration remain pending approval.
+  schemas:
+    MunicipalityInput:
+      type: object
+      required:
+        - code
+        - name
+      properties:
+        code:
+          type: string
+          description: >
+            After trimming, must contain 6-10 ASCII letters or digits. Stored
+            form is uppercase; surrounding whitespace and input case are
+            accepted and normalized by the API.
+        name:
+          type: string
+          description: >
+            After trimming, must contain 2-150 allowed Unicode letters,
+            U+0020 spaces, ASCII apostrophes, or ASCII hyphen-minus characters.
+            The API preserves letter case and does not normalize Unicode under
+            the current planning assumption. Acceptance of decomposed combining
+            marks and alternate apostrophe/dash forms remains pending.
+    Municipality:
+      type: object
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          pattern: '^[A-Z0-9]{6,10}$'
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+    Problem:
+      type: object
+      description: >
+        RFC 9457 Problem Details response with a stable machine-readable
+        errorCode extension. Unexpected server errors contain sanitized,
+        generic details and never expose implementation information.
+      required:
+        - type
+        - title
+        - status
+        - errorCode
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        errorCode:
+          type: string
+          description: Stable code clients may use instead of parsing title or detail.
+          enum:
+            - INVALID_REQUEST
+            - REQUEST_VALIDATION_FAILED
+            - INVALID_MUNICIPALITY_ID
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - MUNICIPALITY_NOT_FOUND
+            - MUNICIPALITY_CODE_CONFLICT
+            - INTERNAL_ERROR
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          description: Present for request validation errors.
+          items:
+            type: object
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+  responses:
+    BadRequest:
+      description: Request body or path value is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            invalidRequest:
+              summary: Malformed request representation
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                errorCode: INVALID_REQUEST
+                detail: The request could not be understood.
+            validationFailed:
+              summary: Request fields fail validation
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                errorCode: REQUEST_VALIDATION_FAILED
+                detail: One or more request fields are invalid.
+                errors:
+                  - field: code
+                    message: Must contain 6-10 ASCII letters or digits after trimming.
+            invalidMunicipalityId:
+              summary: Municipality path identifier is not a UUID
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                errorCode: INVALID_MUNICIPALITY_ID
+                detail: The municipality identifier must be a UUID.
+    Unauthorized:
+      description: Bearer token is missing or invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            errorCode: UNAUTHENTICATED
+            detail: A valid bearer token is required.
+    Forbidden:
+      description: Authenticated token lacks the required role.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            errorCode: FORBIDDEN
+            detail: The authenticated principal is not permitted to perform this operation.
+    NotFound:
+      description: No municipality exists for the supplied UUID.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            errorCode: MUNICIPALITY_NOT_FOUND
+            detail: No municipality exists for the supplied identifier.
+    Conflict:
+      description: A municipality already exists with the normalized code.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            errorCode: MUNICIPALITY_CODE_CONFLICT
+            detail: A municipality with the normalized code already exists.
+    InternalServerError:
+      description: Unexpected server failure; the response is sanitized.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Internal Server Error
+            status: 500
+            errorCode: INTERNAL_ERROR
+            detail: An unexpected error occurred.
