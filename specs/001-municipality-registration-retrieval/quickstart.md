@@ -53,7 +53,6 @@ Trigger an unexpected server failure in a controlled test environment. Expected:
 ## Pending decisions
 
 - Select and approve the identity provider and issuer/JWKS, audience, algorithm, key-rotation, token-lifetime, and clock-skew configuration before manual authenticated checks.
-- Confirm treatment of decomposed combining marks, curly apostrophes, and non-ASCII dash variants. The current planning assumption is recorded in the [plan](./plan.md) and [data model](./data-model.md).
 
 ## Contract and model
 

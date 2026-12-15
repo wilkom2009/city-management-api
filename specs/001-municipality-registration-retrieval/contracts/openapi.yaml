@@ -10,7 +10,6 @@ info:
   x-pending-decisions:
     - Identity provider and issuer/JWKS, audience, accepted algorithms, key rotation, token lifetime, and clock-skew configuration.
     - Confirmation of the roles claim representation with the selected identity provider.
-    - Unicode normalization and handling of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in municipality names.
 servers:
   - url: /
 paths:
@@ -123,9 +122,10 @@ components:
           description: >
             After trimming, must contain 2-150 allowed Unicode letters,
             U+0020 spaces, ASCII apostrophes, or ASCII hyphen-minus characters.
-            The API preserves letter case and does not normalize Unicode under
-            the current planning assumption. Acceptance of decomposed combining
-            marks and alternate apostrophe/dash forms remains pending.
+            The API measures 2-150 Unicode code points after trimming, preserves
+            letter case, and applies no additional Unicode normalization.
+            Decomposed combining marks, curly apostrophes, and non-ASCII dash
+            variants are rejected.
     Municipality:
       type: object
       required:

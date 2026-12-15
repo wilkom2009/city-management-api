@@ -19,7 +19,7 @@
 - **Decision**: Normalize and validate code/name input before persistence. Use `Locale.ROOT` for uppercase conversion, ASCII-specific code validation, Unicode code-point length for names, and a narrow allowlist for name characters. Persist the normalized code and trimmed name; preserve the name's case.
 - **Rationale**: HTTP validation gives clients actionable field errors, while domain validation protects the invariant from non-HTTP callers. Code-point counting avoids Java UTF-16 `String.length()` miscounting supplementary Unicode letters.
 - **Alternatives considered**: Rely only on persistence constraints (poor field-level feedback); use Java UTF-16 code-unit count (does not match the assumed character interpretation); normalize name case or impose name uniqueness (contradicts the approved specification).
-- **Pending**: Confirm whether decomposed combining marks, curly apostrophes, and non-ASCII dash variants are accepted, and whether canonical Unicode normalization is required. Until approved, the design assumes no normalization and accepts Unicode letters, U+0020, ASCII apostrophe, and ASCII hyphen-minus.
+- **Approved**: Apply no additional Unicode normalization. Accept Unicode letters, U+0020, ASCII apostrophe, and ASCII hyphen-minus. Reject decomposed combining marks, curly apostrophes, and non-ASCII dash variants. Measure the name by Unicode code points after trimming.
 
 ### Use Spring Security OAuth2 Resource Server with explicit role conversion
 

@@ -17,6 +17,8 @@
 - Q: What external representation should municipalities use for their system-generated identifier? → A: UUID.
 - Q: Where will the API obtain the authority and signing information needed to validate signed JWT bearer tokens? → A: A configured external identity provider.
 - Q: How should the API determine whether a signed JWT belongs to an ADMIN or READER? → A: A roles claim containing ADMIN or READER.
+- Q: What is the initial public API version? → A: `/api/v1`; compatibility and deprecation policy is deferred.
+- Q: How must municipality names be validated and preserved? → A: Trim to 2–150 Unicode code points, accept Unicode letters, U+0020 spaces, ASCII apostrophes and ASCII hyphens, preserve letter case, apply no additional Unicode normalization, and reject decomposed combining marks, curly apostrophes and non-ASCII dash variants.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -59,7 +61,8 @@ An ADMIN or READER retrieves a municipality by its identifier. The returned muni
 - Codes containing fewer than 6 or more than 10 ASCII alphanumeric characters after trimming are rejected.
 - Codes containing non-ASCII letters, punctuation, or internal whitespace are rejected.
 - A name that is empty after trimming, shorter than 2 characters, or longer than 150 characters is rejected.
-- Names containing digits or punctuation other than spaces, apostrophes, or hyphens are rejected.
+- Names containing digits or punctuation other than Unicode letters, U+0020 spaces, ASCII apostrophes (`'`), or ASCII hyphen-minus characters (`-`) are rejected.
+- Decomposed combining marks, curly apostrophes (`'`), and non-ASCII dash variants are rejected.
 - Accented letters in names remain intact, and trimming does not alter the name's letter case.
 - A generated identifier is unique among registered municipalities and does not change during the municipality's lifetime.
 - Competing registrations whose codes become equal after normalization cannot create duplicate municipalities.
@@ -73,7 +76,7 @@ An ADMIN or READER retrieves a municipality by its identifier. The returned muni
 - **FR-003**: The system MUST treat codes as unique without regard to letter case or surrounding whitespace.
 - **FR-004**: The system MUST ensure uniqueness when equivalent registration attempts occur concurrently; no more than one municipality may be registered for an equivalent code.
 - **FR-005**: The system MUST require a municipality name, trim its surrounding whitespace, and preserve its letter case.
-- **FR-006**: After trimming, a municipality name MUST contain 2–150 characters and use only letters (including accented letters), spaces, apostrophes, and hyphens.
+- **FR-006**: After trimming, a municipality name MUST contain 2–150 Unicode code points and use only Unicode letters, U+0020 spaces, ASCII apostrophes (`'`), and ASCII hyphen-minus characters (`-`). The name MUST preserve letter case, receive no additional Unicode normalization, and reject decomposed combining marks, curly apostrophes, and non-ASCII dash variants.
 - **FR-007**: The system MUST allow different municipalities to have the same name when their codes are unique.
 - **FR-008**: The system MUST assign each registered municipality a system-generated UUID that is unique and immutable.
 - **FR-009**: The system MUST allow ADMIN and READER users to retrieve a municipality by its identifier and return its identifier, code, and name.
@@ -103,5 +106,5 @@ An ADMIN or READER retrieves a municipality by its identifier. The returned muni
 
 - Authentication and role assignment are provided through a signed JWT bearer-token integration with a configured external identity provider; the JWT roles claim contains ADMIN or READER values. This feature does not create or manage users.
 - Any ADMIN or READER may retrieve any registered municipality; no municipality-level visibility restrictions are required.
-- A character in name length limits means a user-perceived letter or other allowed character; an accented letter counts as one character.
+- Names are measured in Unicode code points after trimming. No Unicode normalization is applied.
 - The identifier is an opaque system-generated UUID.
