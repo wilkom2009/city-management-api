@@ -2,12 +2,17 @@ package com.wilkom.citymanagementapi.municipality.api.controller;
 
 import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityRegistrationCommand;
 import com.wilkom.citymanagementapi.municipality.application.result.MunicipalityRegistrationResult;
+import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRetrievalService;
 import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRegistrationService;
 import com.wilkom.citymanagementapi.municipality.api.request.MunicipalityRegistrationRequest;
 import com.wilkom.citymanagementapi.municipality.api.response.MunicipalityResponse;
+import com.wilkom.citymanagementapi.municipality.domain.Municipality;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +25,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class MunicipalityController {
 
 	private final MunicipalityRegistrationService registrationService;
+	private final MunicipalityRetrievalService retrievalService;
 
 	@PostMapping
 	public ResponseEntity<MunicipalityResponse> register(
@@ -32,5 +38,12 @@ public class MunicipalityController {
 				.buildAndExpand(result.id())
 				.toUri();
 		return ResponseEntity.created(location).body(response);
+	}
+
+	@GetMapping("/{id}")
+	public ResponseEntity<MunicipalityResponse> retrieve(@PathVariable UUID id) {
+		Municipality municipality = retrievalService.retrieve(id);
+		return ResponseEntity.ok(new MunicipalityResponse(
+				municipality.id(), municipality.code(), municipality.name()));
 	}
 }
