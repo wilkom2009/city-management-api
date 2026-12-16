@@ -73,8 +73,8 @@ Blocked tasks must not be implemented or bypassed.
 ### Tests for User Story 1 before implementation
 
 - [ ] T014 [P] Add failing MVC registration tests for 201, field validation 400, malformed JSON 400, duplicate 409, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRegistrationApiTest.java`
-- [ ] T016 [P] Add failing PostgreSQL concurrency integration test proving exactly one equivalent code registration succeeds in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityConcurrencyIntegrationTest.java`
-- [ ] T045 Add explicit acceptance test that different municipalities may share the same valid name when their codes differ in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
+- [X] T016 [P] Add failing PostgreSQL concurrency integration test proving exactly one equivalent code registration succeeds in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityConcurrencyIntegrationTest.java`
+- [X] T045 Add explicit acceptance test that different municipalities may share the same valid name when their codes differ in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
 
 **Dependencies**: T013 precedes T017. T014 precedes T019-T021. T016 precedes T019 and T020. T045 precedes T019 and T005 if it exposes a missing database invariant.
 
@@ -88,8 +88,8 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Blocked implementation for User Story 1
 
-- [ ] T037 Add focused unit tests for the approved name allowlist, Unicode code-point boundaries, case preservation, and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
-- [ ] T018 Implement name trimming and Unicode code-point validation for 2-150 characters using Unicode letters, U+0020 spaces, ASCII apostrophe (`'`), and ASCII hyphen-minus (`-`), with no additional Unicode normalization and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants, in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
+- [X] T037 Add focused unit tests for the approved name allowlist, Unicode code-point boundaries, case preservation, and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
+- [X] T018 Implement name trimming and Unicode code-point validation for 2-150 characters using Unicode letters, U+0020 spaces, ASCII apostrophe (`'`), and ASCII hyphen-minus (`-`), with no additional Unicode normalization and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants, in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
 - [ ] T021 BLOCKED by T010-T012 and T018-T020 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
 
 **Dependencies**: T037 must fail before T018. T018 depends on T017 and T037 and is mandatory before T021. T021 depends on T018-T020 and remains blocked by T010-T012.

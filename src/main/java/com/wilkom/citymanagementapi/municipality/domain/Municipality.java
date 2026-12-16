@@ -25,11 +25,26 @@ public record Municipality(UUID id, String code, String name) {
 					"Municipality code must contain 6-10 ASCII letters or digits");
 		}
 
+		String trimmedName = name.strip();
+		int nameLength = trimmedName.codePointCount(0, trimmedName.length());
+		if (nameLength < 2 || nameLength > 150
+				|| !trimmedName.codePoints().allMatch(Municipality::isAllowedNameCodePoint)) {
+			throw new IllegalArgumentException(
+					"Municipality name must contain 2-150 letters, spaces, apostrophes, or hyphens");
+		}
+
 		code = trimmedCode.toUpperCase(Locale.ROOT);
-		name = name.trim();
+		name = trimmedName;
 	}
 
 	public static Municipality create(UUID id, String code, String name) {
 		return new Municipality(id, code, name);
+	}
+
+	private static boolean isAllowedNameCodePoint(int codePoint) {
+		return Character.isLetter(codePoint)
+				|| codePoint == ' '
+				|| codePoint == '\''
+				|| codePoint == '-';
 	}
 }

@@ -50,4 +50,40 @@ class MunicipalityValidationTest {
 		assertThrows(IllegalArgumentException.class,
 				() -> Municipality.create(UUID.randomUUID(), "ＡBC123", "Valid"));
 	}
+
+	@Test
+	void acceptsOnlyTheApprovedNameCharactersAndPreservesCase() {
+		Municipality municipality = Municipality.create(
+				UUID.randomUUID(), "AB1234", "  \u2003Saïnte O'Neil-Marie\u2003  ");
+
+		assertEquals("Saïnte O'Neil-Marie", municipality.name());
+	}
+
+	@Test
+	void countsNameLengthInUnicodeCodePointsAtBothBoundaries() {
+		String supplementaryLetter = "\uD801\uDC00";
+		String maxLengthName = "A".repeat(149) + supplementaryLetter;
+
+		assertEquals(supplementaryLetter + "A",
+				Municipality.create(UUID.randomUUID(), "AB1234", supplementaryLetter + "A").name());
+		String acceptedMaxLengthName = Municipality.create(
+				UUID.randomUUID(), "CD1234", maxLengthName).name();
+		assertEquals(150, acceptedMaxLengthName.codePointCount(0, acceptedMaxLengthName.length()));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.create(UUID.randomUUID(), "GH1234", "A"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.create(UUID.randomUUID(), "EF1234", "A".repeat(151)));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.create(UUID.randomUUID(), "IJ1234", "Town 1"));
+	}
+
+	@Test
+	void rejectsDecomposedMarksCurlyApostrophesAndNonAsciiDashesInNames() {
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.create(UUID.randomUUID(), "AB1234", "Cafe\u0301"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.create(UUID.randomUUID(), "CD1234", "O\u2019Neil"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.create(UUID.randomUUID(), "EF1234", "Sainte\u2013Marie"));
+	}
 }
