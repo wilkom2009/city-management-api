@@ -15,10 +15,15 @@
 - Q: Which authentication and authorization capability must provide the ADMIN and READER identities for this API? → A: A signed JWT bearer-token integration.
 - Q: Should municipalities have any access restrictions beyond the ADMIN and READER role rules? → A: No municipality-specific restrictions.
 - Q: What external representation should municipalities use for their system-generated identifier? → A: UUID.
-- Q: Where will the API obtain the authority and signing information needed to validate signed JWT bearer tokens? → A: A configured external identity provider.
-- Q: How should the API determine whether a signed JWT belongs to an ADMIN or READER? → A: A roles claim containing ADMIN or READER.
+- Q: Where will the API obtain the authority and signing information needed to validate signed JWT bearer tokens? → A: For Phase A, use a locally generated RS256 key pair and externally configured verification settings; defer real identity-provider integration to Phase B.
+- Q: How should the API determine whether a signed JWT belongs to an ADMIN or READER? → A: A `roles` array containing exact ADMIN or READER values.
 - Q: What is the initial public API version? → A: `/api/v1`; compatibility and deprecation policy is deferred.
 - Q: How must municipality names be validated and preserved? → A: Trim to 2–150 Unicode code points, accept Unicode letters, U+0020 spaces, ASCII apostrophes and ASCII hyphens, preserve letter case, apply no additional Unicode normalization, and reject decomposed combining marks, curly apostrophes and non-ASCII dash variants.
+
+### Approved scope refinement
+
+- **Phase A**: Complete application development and end-to-end local verification. Use locally generated RS256-signed JWTs. Externalize the verification public key, issuer, and audience. Validate signature, issuer, audience, and expiration with 60 seconds of clock skew. Map exact `ADMIN` and `READER` values in the `roles` claim to `ROLE_ADMIN` and `ROLE_READER`. Keep authentication stateless and authorization deny-by-default. Support automated tests and local API verification. Never commit private keys or credentials. Do not expose a token-generation API and do not require OIDC discovery or a running identity provider for local development.
+- **Phase B (deferred)**: Deployment, CI/CD, cloud infrastructure, production key management, and real identity-provider integration, including OIDC discovery and provider-specific operation.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -84,8 +89,11 @@ An ADMIN or READER retrieves a municipality by its identifier. The returned muni
 - **FR-011**: The system MUST deny municipality retrieval to users without the ADMIN or READER role.
 - **FR-012**: The system MUST report invalid input, duplicate codes, and unknown identifiers as unsuccessful outcomes without creating a municipality.
 - **FR-013**: The feature MUST NOT provide municipality updates, deletion, listing, pagination, or internal user management.
-- **FR-014**: The system MUST authenticate ADMIN and READER identities through signed JWT bearer tokens issued by a configured external identity provider and MUST authorize roles from a roles claim containing ADMIN or READER.
+- **FR-014**: The system MUST authenticate ADMIN and READER identities through signed JWT bearer tokens and MUST authorize roles from a `roles` array containing ADMIN or READER.
 - **FR-015**: The system MUST allow every authenticated ADMIN or READER to retrieve every registered municipality without municipality-specific assignment or visibility restrictions.
+- **FR-016**: During Phase A, the system MUST validate locally signed RS256 JWTs using an externally configured verification public key, issuer, and audience, and MUST validate signature, issuer, audience, and expiration with 60 seconds of clock skew.
+- **FR-017**: During Phase A, the system MUST map exact `ADMIN` and `READER` values in the JWT `roles` array to `ROLE_ADMIN` and `ROLE_READER`; missing, malformed, or unrecognized roles MUST NOT grant access.
+- **FR-018**: Phase A MUST support automated security tests and local API verification without OIDC discovery or a running identity provider. The system MUST NOT expose a token-generation API, and private keys and credentials MUST NOT be committed.
 
 ### Key Entities
 
@@ -101,10 +109,12 @@ An ADMIN or READER retrieves a municipality by its identifier. The returned muni
 - **SC-003**: In any concurrent registration batch containing at least two codes equivalent after normalization, exactly one municipality is created for that code and every competing duplicate is rejected.
 - **SC-004**: 100% of authorized retrieval tests for existing identifiers return the correct identifier, code, and name; 100% of unknown-identifier tests report no municipality found.
 - **SC-005**: 100% of authorization tests permit ADMIN registration and ADMIN/READER retrieval while denying registration to READER and denying both actions to users without either role.
+- **SC-006**: Automated security tests accept correctly signed RS256 tokens with the configured issuer and audience through the 60-second expiration-skew allowance, and reject invalid signatures, issuer, audience, and tokens beyond that allowance.
+- **SC-007**: Local end-to-end verification succeeds without OIDC discovery or a running identity provider; no private key, credential, or token-generation API is present in the application deliverable.
 
 ## Assumptions
 
-- Authentication and role assignment are provided through a signed JWT bearer-token integration with a configured external identity provider; the JWT roles claim contains ADMIN or READER values. This feature does not create or manage users.
+- Phase A uses locally generated RS256-signed JWTs and externally configured verification public key, issuer, and audience. The `roles` claim contains exact `ADMIN` or `READER` values. Phase B defers real identity-provider integration, deployment, CI/CD, cloud infrastructure, and production key management. This feature does not create or manage users.
 - Any ADMIN or READER may retrieve any registered municipality; no municipality-level visibility restrictions are required.
 - Names are measured in Unicode code points after trimming. No Unicode normalization is applied.
 - The identifier is an opaque system-generated UUID.

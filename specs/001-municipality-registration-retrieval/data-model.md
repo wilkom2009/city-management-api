@@ -30,7 +30,9 @@ An authenticated principal derived from a signed JWT. This is not a persisted en
 | `roles` claim with `READER` | May retrieve municipalities only. |
 | Missing or other role | Cannot register or retrieve municipality data. |
 
-JWT authentication is stateless: each request authenticates from its bearer token and the API does not create an HTTP session. The identity provider, token issuer, verification key discovery, audience, accepted signing algorithms, key rotation, token lifetime/clock-skew policy, and environment-specific configuration remain pending. The plan assumes `roles` is an array of exact role strings until confirmed against the selected provider.
+For Phase A, JWT authentication is stateless: each request authenticates from its bearer token and the API does not create an HTTP session. Accept locally signed RS256 tokens and externally configure the verification public key, expected issuer, and expected audience. Validate signature, issuer, audience, and expiration with 60 seconds of clock skew. Treat `roles` as an array of exact role strings and map `ADMIN` to `ROLE_ADMIN` and `READER` to `ROLE_READER`; missing, malformed, or unrecognized roles grant no feature access. Phase A does not require OIDC discovery or a running identity provider and does not expose a token-generation API. Never commit private keys or credentials.
+
+Phase B defers deployment, CI/CD, cloud infrastructure, production key management, and real identity-provider integration, including OIDC discovery.
 
 Authorization is deny-by-default. Only ADMIN may register; only ADMIN and READER may retrieve. Missing, malformed, or unrecognized roles and all other routes are denied unless separately approved. No municipality-level visibility restrictions apply to ADMIN or READER.
 

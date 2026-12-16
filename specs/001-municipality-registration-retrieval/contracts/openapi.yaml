@@ -7,9 +7,9 @@ info:
     is stateless: every request requires a valid signed JWT bearer token, and
     the server does not create an HTTP session. Authorization denies access by
     default; only the roles documented for each operation are permitted.
-  x-pending-decisions:
-    - Identity provider and issuer/JWKS, audience, accepted algorithms, key rotation, token lifetime, and clock-skew configuration.
-    - Confirmation of the roles claim representation with the selected identity provider.
+  x-scope-phases:
+    phaseA: Complete application development and end-to-end local verification using locally generated RS256 JWTs and externally configured verification public key, issuer, and audience; validate signature, issuer, audience, and expiration with 60 seconds of clock skew.
+    phaseB: Deployment, CI/CD, cloud infrastructure, production key management, and real identity-provider integration are deferred.
 servers:
   - url: /
 paths:
@@ -102,8 +102,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: >
-        Signed JWT bearer token. Provider-specific issuer, key discovery,
-        audience, and verification configuration remain pending approval.
+        RS256-signed JWT bearer token. Phase A uses a locally generated key
+        pair and externally configured public key, issuer, and audience.
+        The roles claim contains exact ADMIN and READER values, mapped to
+        ROLE_ADMIN and ROLE_READER. OIDC discovery and a running identity
+        provider are not required for local development. Private keys and
+        credentials must not be committed; no token-generation API exists.
   schemas:
     MunicipalityInput:
       type: object
