@@ -155,8 +155,8 @@ Blocked tasks must not be implemented or bypassed.
 - [x] T046 [P] Add explicit acceptance tests proving municipality updates, deletion, listing, pagination, and internal user-management operations are not exposed by the API or OpenAPI contract in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
 - [x] T038 [P] Remove all H2/H2 Console references and profiles from `pom.xml`, `src/main/resources/`, and `src/test/resources/`
 - [x] T039 [P] Review all municipality and security code for secrets, SQL/logging disclosure, and OWASP input/output protections across `src/main/java/com/wilkom/citymanagementapi/`
-- [ ] T040 Run the PostgreSQL/Testcontainers and local JWT API verification portions of `specs/001-municipality-registration-retrieval/quickstart.md` after the corresponding implementation tasks; no identity provider is required
-- [ ] T041 Run `./mvnw clean test` and report the actual result, including explicitly blocked test coverage and any failed or skipped areas
+- [x] T040 Run the PostgreSQL/Testcontainers and local JWT API verification portions of `specs/001-municipality-registration-retrieval/quickstart.md` after the corresponding implementation tasks; no identity provider is required
+- [x] T041 Run `./mvnw clean test` and report the actual result, including explicitly blocked test coverage and any failed or skipped areas
 - [x] T042 [P] Document external PostgreSQL and local JWT public-key/issuer/audience configuration and local API verification in `src/main/resources/application.yaml` or `README.md`; do not document or commit private keys or credentials
 
 **Dependencies**: T039 depends on executable implementation tasks. T040 depends on the local JWT and PostgreSQL implementation tasks. T041 runs all currently runnable tests and reports any remaining limitations. T042 follows T010-T012.
@@ -187,3 +187,22 @@ Blocked tasks must not be implemented or bypassed.
 
 - **Phase B**: Deployment, CI/CD, cloud infrastructure, production key management, and real identity-provider integration, including OIDC discovery.
 - **Local developer tooling**: The team may standardize a local JWT-signing utility for manual smoke tests; this is not an application API and does not block Phase A. Tests use ephemeral key pairs and must not commit private keys or credentials.
+
+## Final Verification — Phase A
+
+**Date**: 2026-12-17
+
+**Status**: Completed
+
+- Manual end-to-end verification: 12/12 checks passed.
+- Automated regression: 77 tests passed.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
+- Build: SUCCESS.
+- Git diff check: Passed.
+- Advanced JWT validation, concurrency and sanitized
+  server errors are covered by automated verification.
+- No known blocking issue within the approved Phase A scope.
+- Phase B deployment and identity-provider integration
+  remain deferred.
