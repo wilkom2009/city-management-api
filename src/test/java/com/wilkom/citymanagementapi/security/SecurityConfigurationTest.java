@@ -1,6 +1,8 @@
 package com.wilkom.citymanagementapi.security;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,6 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +36,9 @@ class SecurityConfigurationTest {
 
 	@Autowired
 	MockMvc mockMvc;
+
+	@Autowired
+	ApiSecurityHandlers apiSecurityHandlers;
 
 	@DynamicPropertySource
 	static void securityProperties(DynamicPropertyRegistry registry) {
@@ -72,6 +83,20 @@ class SecurityConfigurationTest {
 				.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
 				.andExpect(jsonPath("$.errorCode").value("UNAUTHENTICATED"))
 				.andExpect(header().string("WWW-Authenticate", "Bearer error=\"invalid_token\""));
+	}
+
+	@Test
+	void returnsBadRequestForInvalidBearerRequest() throws Exception {
+		var request = new MockHttpServletRequest();
+		var response = new MockHttpServletResponse();
+		var exception = new OAuth2AuthenticationException(new OAuth2Error("invalid_request"));
+
+		apiSecurityHandlers.commence(request, response, exception);
+
+		assertEquals(HttpStatus.BAD_REQUEST.value(), response.getStatus());
+		assertEquals("Bearer error=\"invalid_request\"",
+				response.getHeader(HttpHeaders.WWW_AUTHENTICATE));
+		assertTrue(response.getContentAsString().contains("\"errorCode\":\"INVALID_REQUEST\""));
 	}
 
 	@Test

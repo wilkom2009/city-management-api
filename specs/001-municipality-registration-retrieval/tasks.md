@@ -105,7 +105,7 @@ Blocked tasks must not be implemented or bypassed.
 
 **Dependencies**: T037 must fail before T018. T018 depends on T017 and T037 and is mandatory before T019, T021, and T023. T021 depends on T010-T012, T014, T018-T020, and T044; no identity-provider approval gate remains.
 
-- [x] T023 BLOCKED until T017-T021 and T044 are complete — Verify the Red-Green-Refactor cycle for executable registration tests with `./mvnw -Dtest=MunicipalityValidationTest,MunicipalityRegistrationApiTest,MunicipalityPersistenceIntegrationTest,MunicipalityConcurrencyIntegrationTest test`
+- [x] T023 BLOCKED until T017-T021 and T044 are complete — Verify the Red-Green-Refactor cycle for executable registration tests with `./mvnw -Dtest=MunicipalityValidationTest,MunicipalityRegistrationApiTest,MunicipalityPersistenceIntegrationTest,MunicipalityConcurrencyIntegrationTest,MunicipalityRegistrationServiceTest,MunicipalityRegistrationSecurityTest test`
 - [x] T044 [P] Add failing registration security tests for 401/403 behavior and denial of missing, malformed, READER, unrecognized, and unauthorized roles in `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRegistrationSecurityTest.java`; demonstrate failure before T021
 
 **Checkpoint**: User Story 1 core implementation is testable independently after executable tasks pass. T044 must fail before T021; `/api/v1` is already approved.
@@ -144,7 +144,7 @@ Blocked tasks must not be implemented or bypassed.
 
 - [x] T032 After T050 fails, configure stateless Spring Security so no HTTP session is created and all municipality routes plus all other routes are deny-by-default in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`
 - [x] T033 Implement and verify the approved `roles` claim shape and `ROLE_` authority mapping in `src/main/java/com/wilkom/citymanagementapi/security/JwtRoleConverter.java` after T049
-- [ ] T036 Publish the approved initial `/api/v1` contract route metadata while preserving `specs/001-municipality-registration-retrieval/contracts/openapi.yaml` as the approved API contract; compatibility and deprecation policy remain deferred
+- [x] T036 Publish the approved initial `/api/v1` contract route metadata while preserving `specs/001-municipality-registration-retrieval/contracts/openapi.yaml` as the approved API contract; compatibility and deprecation policy remain deferred
 
 **Dependencies**: T032 depends on T050; T033 follows T049 and T011. T036 uses the already approved initial `/api/v1` version.
 
@@ -152,9 +152,9 @@ Blocked tasks must not be implemented or bypassed.
 
 **Purpose**: Verify excluded functionality, Unicode-dependent edges, and cross-cutting concerns
 
-- [ ] T046 [P] Add explicit acceptance tests proving municipality updates, deletion, listing, pagination, and internal user-management operations are not exposed by the API or OpenAPI contract in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
-- [ ] T038 [P] Remove all H2/H2 Console references and profiles from `pom.xml`, `src/main/resources/`, and `src/test/resources/`
-- [ ] T039 [P] Review all municipality and security code for secrets, SQL/logging disclosure, and OWASP input/output protections across `src/main/java/com/wilkom/citymanagementapi/`
+- [x] T046 [P] Add explicit acceptance tests proving municipality updates, deletion, listing, pagination, and internal user-management operations are not exposed by the API or OpenAPI contract in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
+- [x] T038 [P] Remove all H2/H2 Console references and profiles from `pom.xml`, `src/main/resources/`, and `src/test/resources/`
+- [x] T039 [P] Review all municipality and security code for secrets, SQL/logging disclosure, and OWASP input/output protections across `src/main/java/com/wilkom/citymanagementapi/`
 - [ ] T040 Run the PostgreSQL/Testcontainers and local JWT API verification portions of `specs/001-municipality-registration-retrieval/quickstart.md` after the corresponding implementation tasks; no identity provider is required
 - [ ] T041 Run `./mvnw clean test` and report the actual result, including explicitly blocked test coverage and any failed or skipped areas
 - [ ] T042 [P] Document external PostgreSQL and local JWT public-key/issuer/audience configuration and local API verification in `src/main/resources/application.yaml` or `README.md`; do not document or commit private keys or credentials

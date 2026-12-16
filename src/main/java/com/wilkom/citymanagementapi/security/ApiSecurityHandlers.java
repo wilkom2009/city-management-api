@@ -37,6 +37,12 @@ public class ApiSecurityHandlers implements AuthenticationEntryPoint, AccessDeni
 			AuthenticationException exception) throws IOException {
 		bearerEntryPoint.commence(request, response, exception);
 		sanitizeBearerChallenge(response, exception);
+		if (exception instanceof OAuth2AuthenticationException oauth2Exception
+				&& "invalid_request".equals(oauth2Exception.getError().getErrorCode())) {
+			writeProblem(response, HttpStatus.BAD_REQUEST, ApiErrorCode.INVALID_REQUEST,
+					"The request could not be understood.");
+			return;
+		}
 		writeProblem(response, HttpStatus.UNAUTHORIZED, ApiErrorCode.UNAUTHENTICATED,
 				"Authentication is required.");
 	}
