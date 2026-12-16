@@ -11,3 +11,8 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+security:
+  jwt:
+    public-key: ${SECURITY_JWT_PUBLIC_KEY}
+    issuer: ${SECURITY_JWT_ISSUER}
+    audience: ${SECURITY_JWT_AUDIENCE}

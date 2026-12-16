@@ -1,5 +1,6 @@
 package com.wilkom.citymanagementapi;
 
+import com.wilkom.citymanagementapi.security.SecurityTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -21,6 +22,7 @@ class CityManagementApiApplicationTests {
 		registry.add("spring.datasource.username", postgres::getUsername);
 		registry.add("spring.datasource.password", postgres::getPassword);
 		registry.add("spring.flyway.enabled", () -> true);
+		SecurityTestSupport.registerJwtProperties(registry);
 	}
 
 	@Test

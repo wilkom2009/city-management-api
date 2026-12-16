@@ -48,9 +48,9 @@ Blocked tasks must not be implemented or bypassed.
 - [X] T013 [P] Add failing code-normalization and code-boundary unit tests in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
 - [X] T015 [P] Add failing PostgreSQL migration/persistence tests for UUID, normalized code, uniqueness, and database constraints in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
 - [X] T043 [P] Add failing RFC 9457 response-handler tests for stable `errorCode` values, field validation metadata, malformed JSON, unknown ID, duplicate code, framework 5xx sanitization, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java`
-- [ ] T048 [P] Add failing JWT validation tests using ephemeral RSA keys for RS256 signature acceptance/rejection, issuer, audience, expiration, acceptance within the 60-second expired-token skew, and rejection beyond that boundary in `src/test/java/com/wilkom/citymanagementapi/security/JwtValidationTest.java`; do not commit key material
-- [ ] T049 [P] Add failing role-conversion tests for exact `roles` array values mapping to `ROLE_ADMIN` and `ROLE_READER`, and for missing, malformed, or unrecognized values granting no authority, in `src/test/java/com/wilkom/citymanagementapi/security/JwtRoleConverterTest.java`
-- [ ] T050 [P] Add failing security-policy tests for stateless sessions, deny-by-default on non-feature routes, and sanitized 401/403 responses in `src/test/java/com/wilkom/citymanagementapi/security/SecurityConfigurationTest.java`
+- [X] T048 [P] Add failing JWT validation tests using ephemeral RSA keys for RS256 signature acceptance/rejection, issuer, audience, expiration, acceptance within the 60-second expired-token skew, and rejection beyond that boundary in `src/test/java/com/wilkom/citymanagementapi/security/JwtValidationTest.java`; do not commit key material
+- [X] T049 [P] Add failing role-conversion tests for exact `roles` array values mapping to `ROLE_ADMIN` and `ROLE_READER`, and for missing, malformed, or unrecognized values granting no authority, in `src/test/java/com/wilkom/citymanagementapi/security/JwtRoleConverterTest.java`
+- [X] T050 [P] Add failing security-policy tests for stateless sessions, deny-by-default on non-feature routes, and sanitized 401/403 responses in `src/test/java/com/wilkom/citymanagementapi/security/SecurityConfigurationTest.java`
 
 **Dependencies**: T013 must fail before T006 and T017. T015 must fail before T005-T008. T043 must fail before T009.
 
@@ -66,9 +66,9 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Approved foundational local JWT security work
 
-- [ ] T010 [P] After T048 fails, configure RS256 verification from externally supplied public key, issuer, and audience, including expiration validation with 60 seconds of clock skew, in `src/main/resources/application.yaml` and `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`; do not use OIDC discovery or remote JWKS
-- [ ] T011 After T049 fails, map exact `roles` claim values `ADMIN` and `READER` to `ROLE_ADMIN` and `ROLE_READER` in `src/main/java/com/wilkom/citymanagementapi/security/JwtRoleConverter.java`
-- [ ] T012 After T050 fails, add sanitized authentication entry-point and access-denied handlers for `UNAUTHENTICATED` and `FORBIDDEN` in `src/main/java/com/wilkom/citymanagementapi/security/ApiSecurityHandlers.java`
+- [X] T010 [P] After T048 fails, configure RS256 verification from externally supplied public key, issuer, and audience, including expiration validation with 60 seconds of clock skew, in `src/main/resources/application.yaml` and `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`; do not use OIDC discovery or remote JWKS
+- [X] T011 After T049 fails, map exact `roles` claim values `ADMIN` and `READER` to `ROLE_ADMIN` and `ROLE_READER` in `src/main/java/com/wilkom/citymanagementapi/security/JwtRoleConverter.java`
+- [X] T012 After T050 fails, add sanitized authentication entry-point and access-denied handlers for `UNAUTHENTICATED` and `FORBIDDEN` in `src/main/java/com/wilkom/citymanagementapi/security/ApiSecurityHandlers.java`
 
 **Dependencies**: T048 must fail before T010; T049 must fail before T011; T050 must fail before T012 and T032. T011 depends on T010.
 
@@ -142,8 +142,8 @@ Blocked tasks must not be implemented or bypassed.
 
 **Purpose**: Complete shared HTTP/security behavior without broadening scope
 
-- [ ] T032 After T050 fails, configure stateless Spring Security so no HTTP session is created and all municipality routes plus all other routes are deny-by-default in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`
-- [ ] T033 Implement and verify the approved `roles` claim shape and `ROLE_` authority mapping in `src/main/java/com/wilkom/citymanagementapi/security/JwtRoleConverter.java` after T049
+- [X] T032 After T050 fails, configure stateless Spring Security so no HTTP session is created and all municipality routes plus all other routes are deny-by-default in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`
+- [X] T033 Implement and verify the approved `roles` claim shape and `ROLE_` authority mapping in `src/main/java/com/wilkom/citymanagementapi/security/JwtRoleConverter.java` after T049
 - [ ] T036 Publish the approved initial `/api/v1` contract route metadata while preserving `specs/001-municipality-registration-retrieval/contracts/openapi.yaml` as the approved API contract; compatibility and deprecation policy remain deferred
 
 **Dependencies**: T032 depends on T050; T033 follows T049 and T011. T036 uses the already approved initial `/api/v1` version.

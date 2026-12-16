@@ -1,5 +1,6 @@
 package com.wilkom.citymanagementapi.municipality.infrastructure.persistence;
 
+import com.wilkom.citymanagementapi.security.SecurityTestSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,6 +37,7 @@ class MunicipalityConcurrencyIntegrationTest {
 		registry.add("spring.datasource.username", postgres::getUsername);
 		registry.add("spring.datasource.password", postgres::getPassword);
 		registry.add("spring.flyway.enabled", () -> true);
+		SecurityTestSupport.registerJwtProperties(registry);
 	}
 
 	@Autowired
