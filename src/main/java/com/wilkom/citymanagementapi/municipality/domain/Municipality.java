@@ -19,22 +19,31 @@ public record Municipality(UUID id, String code, String name) {
 			throw new IllegalArgumentException("Municipality name is required");
 		}
 
-		String trimmedCode = code.trim();
-		if (!CODE_PATTERN.matcher(trimmedCode).matches()) {
+		if (!isValidCode(code)) {
 			throw new IllegalArgumentException(
 					"Municipality code must contain 6-10 ASCII letters or digits");
 		}
-
-		String trimmedName = name.strip();
-		int nameLength = trimmedName.codePointCount(0, trimmedName.length());
-		if (nameLength < 2 || nameLength > 150
-				|| !trimmedName.codePoints().allMatch(Municipality::isAllowedNameCodePoint)) {
+		if (!isValidName(name)) {
 			throw new IllegalArgumentException(
 					"Municipality name must contain 2-150 letters, spaces, apostrophes, or hyphens");
 		}
 
-		code = trimmedCode.toUpperCase(Locale.ROOT);
-		name = trimmedName;
+		code = code.trim().toUpperCase(Locale.ROOT);
+		name = name.strip();
+	}
+
+	public static boolean isValidCode(String code) {
+		return code != null && CODE_PATTERN.matcher(code.trim()).matches();
+	}
+
+	public static boolean isValidName(String name) {
+		if (name == null) {
+			return false;
+		}
+		String trimmedName = name.strip();
+		int nameLength = trimmedName.codePointCount(0, trimmedName.length());
+		return nameLength >= 2 && nameLength <= 150
+				&& trimmedName.codePoints().allMatch(Municipality::isAllowedNameCodePoint);
 	}
 
 	public static Municipality create(UUID id, String code, String name) {

@@ -14,7 +14,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 
 public final class SecurityTestSupport {
 
-	static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
+	public static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
 	static final String ISSUER = "https://issuer.example.test";
 	static final String AUDIENCE = "city-management-api";
 	static final KeyPair SIGNING_KEY = generateKeyPair();
@@ -28,7 +28,7 @@ public final class SecurityTestSupport {
 		registry.add("security.jwt.audience", () -> AUDIENCE);
 	}
 
-	static String token(Instant expiresAt, Map<String, Object> additionalClaims) {
+	public static String token(Instant expiresAt, Map<String, Object> additionalClaims) {
 		return sign(SIGNING_KEY.getPrivate(), expiresAt, additionalClaims);
 	}
 

@@ -82,7 +82,7 @@ Blocked tasks must not be implemented or bypassed.
 
 ### Tests for User Story 1 before implementation
 
-- [ ] T014 [P] Add failing MVC registration tests for 201, field validation 400, malformed JSON 400, duplicate 409, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRegistrationApiTest.java`
+- [X] T014 [P] Add failing MVC registration tests for 201, field validation 400, malformed JSON 400, duplicate 409, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRegistrationApiTest.java`
 - [X] T016 [P] Add failing PostgreSQL concurrency integration test proving exactly one equivalent code registration succeeds in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityConcurrencyIntegrationTest.java`
 - [X] T045 Add explicit acceptance test that different municipalities may share the same valid name when their codes differ in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
 - [X] T047 [P] Add focused registration application-service tests for validation, application-generated UUID, persistence, and duplicate-code translation in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationServiceTest.java`
@@ -101,12 +101,12 @@ Blocked tasks must not be implemented or bypassed.
 
 - [X] T037 Add focused unit tests for the approved name allowlist, Unicode code-point boundaries, case preservation, and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
 - [X] T018 Implement name trimming and Unicode code-point validation for 2-150 characters using Unicode letters, U+0020 spaces, ASCII apostrophe (`'`), and ASCII hyphen-minus (`-`), with no additional Unicode normalization and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants, in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
-- [ ] T021 After T010-T012, T014, T018-T020, and T044 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
+- [X] T021 After T010-T012, T014, T018-T020, and T044 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
 
 **Dependencies**: T037 must fail before T018. T018 depends on T017 and T037 and is mandatory before T019, T021, and T023. T021 depends on T010-T012, T014, T018-T020, and T044; no identity-provider approval gate remains.
 
-- [ ] T023 BLOCKED until T017-T021 and T044 are complete — Verify the Red-Green-Refactor cycle for executable registration tests with `./mvnw -Dtest=MunicipalityValidationTest,MunicipalityRegistrationApiTest,MunicipalityPersistenceIntegrationTest,MunicipalityConcurrencyIntegrationTest test`
-- [ ] T044 [P] Add failing registration security tests for 401/403 behavior and denial of missing, malformed, READER, unrecognized, and unauthorized roles in `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRegistrationSecurityTest.java`; demonstrate failure before T021
+- [X] T023 BLOCKED until T017-T021 and T044 are complete — Verify the Red-Green-Refactor cycle for executable registration tests with `./mvnw -Dtest=MunicipalityValidationTest,MunicipalityRegistrationApiTest,MunicipalityPersistenceIntegrationTest,MunicipalityConcurrencyIntegrationTest test`
+- [X] T044 [P] Add failing registration security tests for 401/403 behavior and denial of missing, malformed, READER, unrecognized, and unauthorized roles in `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRegistrationSecurityTest.java`; demonstrate failure before T021
 
 **Checkpoint**: User Story 1 core implementation is testable independently after executable tasks pass. T044 must fail before T021; `/api/v1` is already approved.
 
