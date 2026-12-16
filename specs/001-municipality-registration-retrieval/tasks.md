@@ -157,7 +157,7 @@ Blocked tasks must not be implemented or bypassed.
 - [x] T039 [P] Review all municipality and security code for secrets, SQL/logging disclosure, and OWASP input/output protections across `src/main/java/com/wilkom/citymanagementapi/`
 - [ ] T040 Run the PostgreSQL/Testcontainers and local JWT API verification portions of `specs/001-municipality-registration-retrieval/quickstart.md` after the corresponding implementation tasks; no identity provider is required
 - [ ] T041 Run `./mvnw clean test` and report the actual result, including explicitly blocked test coverage and any failed or skipped areas
-- [ ] T042 [P] Document external PostgreSQL and local JWT public-key/issuer/audience configuration and local API verification in `src/main/resources/application.yaml` or `README.md`; do not document or commit private keys or credentials
+- [x] T042 [P] Document external PostgreSQL and local JWT public-key/issuer/audience configuration and local API verification in `src/main/resources/application.yaml` or `README.md`; do not document or commit private keys or credentials
 
 **Dependencies**: T039 depends on executable implementation tasks. T040 depends on the local JWT and PostgreSQL implementation tasks. T041 runs all currently runnable tests and reports any remaining limitations. T042 follows T010-T012.
 

@@ -2,11 +2,14 @@
 
 This guide describes reproducible Phase A validation after implementation. Phase B deployment, CI/CD, cloud infrastructure, production key management, and real identity-provider integration are deferred.
 
+For concrete local PostgreSQL startup, application environment configuration, and OpenSSL/Python commands that generate an ephemeral RSA key pair and ADMIN/READER tokens, see the repository [README](../../README.md). This guide supplements those setup steps with the API verification scenarios below.
+
 ## Prerequisites
 
 - Java 21.
 - Docker available to Testcontainers.
 - Maven Wrapper from the repository root.
+- OpenSSL, Python 3, and `curl` for the local manual smoke test described in the README.
 - PostgreSQL is the target runtime and integration-test database; H2 and H2 Console are not used.
 - For manual HTTP checks: a reachable PostgreSQL instance, a locally generated RSA key pair, and a local JWT-signing utility. The private key remains on the developer's machine and must never be committed.
 - Phase A does not require OIDC discovery or a running identity provider. The API does not provide a token-generation endpoint.
