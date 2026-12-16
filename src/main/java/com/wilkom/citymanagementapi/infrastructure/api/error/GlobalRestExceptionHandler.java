@@ -6,8 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -61,14 +59,6 @@ public class GlobalRestExceptionHandler {
 		return municipalityCodeConflict();
 	}
 
-	@ExceptionHandler(DataIntegrityViolationException.class)
-	ProblemDetail handleDataIntegrity(DataIntegrityViolationException exception) {
-		if (isMunicipalityCodeUniqueViolation(exception)) {
-			return municipalityCodeConflict();
-		}
-		return internalServerError(exception, HttpStatus.INTERNAL_SERVER_ERROR);
-	}
-
 	@ExceptionHandler(Exception.class)
 	ResponseEntity<Object> handleUnexpected(Exception exception) {
 		if (exception instanceof ErrorResponse errorResponse) {
@@ -93,17 +83,6 @@ public class GlobalRestExceptionHandler {
 		log.error("Unexpected API failure type={}", exception.getClass().getName());
 		return ApiProblemDetailFactory.create(status, ApiErrorCode.INTERNAL_ERROR,
 				"An unexpected error occurred.");
-	}
-
-	private boolean isMunicipalityCodeUniqueViolation(Throwable exception) {
-		Throwable current = exception;
-		while (current != null) {
-			if (current instanceof ConstraintViolationException violation) {
-				return "municipality_code_unique".equals(violation.getConstraintName());
-			}
-			current = current.getCause();
-		}
-		return false;
 	}
 
 	private Map<String, String> fieldError(FieldError error) {

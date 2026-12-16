@@ -14,6 +14,7 @@ import com.wilkom.citymanagementapi.municipality.application.exception.Municipal
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import java.sql.SQLException;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,13 +112,13 @@ class GlobalRestExceptionHandlerTest {
 	}
 
 	@Test
-	void onlyMunicipalityCodeConstraintViolationsAreReportedAsConflicts() throws Exception {
+	void databaseConstraintViolationsAreNotTranslatedByTheHttpErrorHandler() throws Exception {
 		mockMvc.perform(post("/test/unique-violation")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{}"))
-				.andExpect(status().isConflict())
+				.andExpect(status().isInternalServerError())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.errorCode").value("MUNICIPALITY_CODE_CONFLICT"));
+				.andExpect(jsonPath("$.errorCode").value("INTERNAL_ERROR"));
 	}
 
 	@Test
@@ -185,8 +186,9 @@ class GlobalRestExceptionHandlerTest {
 
 		@PostMapping("/test/unique-violation")
 		void uniqueViolation() {
+			SQLException sqlException = new SQLException("duplicate code", "23505");
 			throw new DataIntegrityViolationException("database failure",
-					new ConstraintViolationException("duplicate code", null, "municipality_code_unique"));
+					new ConstraintViolationException("duplicate code", sqlException, "municipality_code_unique"));
 		}
 
 		@PostMapping("/test/database-failure")

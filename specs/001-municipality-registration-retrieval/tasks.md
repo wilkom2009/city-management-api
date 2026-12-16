@@ -75,24 +75,25 @@ Blocked tasks must not be implemented or bypassed.
 - [ ] T014 [P] Add failing MVC registration tests for 201, field validation 400, malformed JSON 400, duplicate 409, and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRegistrationApiTest.java`
 - [X] T016 [P] Add failing PostgreSQL concurrency integration test proving exactly one equivalent code registration succeeds in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityConcurrencyIntegrationTest.java`
 - [X] T045 Add explicit acceptance test that different municipalities may share the same valid name when their codes differ in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java`
+- [X] T047 [P] Add focused registration application-service tests for validation, application-generated UUID, persistence, and duplicate-code translation in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationServiceTest.java`
 
-**Dependencies**: T013 precedes T017. T014 precedes T019-T021. T016 precedes T019 and T020. T045 precedes T019 and T005 if it exposes a missing database invariant.
+**Dependencies**: T013 precedes T017. T014 must fail before T021. T016 precedes T019. T045 precedes T019 and T005 if it exposes a missing database invariant. T047 must fail before T019-T020.
 
 ### Executable implementation for User Story 1
 
 - [X] T017 Implement application-domain code normalization and validation: trim surrounding whitespace, reject non-ASCII input, require 6-10 ASCII letters/digits after trimming, and uppercase with `Locale.ROOT` in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
-- [ ] T019 Implement the registration application service and application-generated UUID in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationService.java`
-- [ ] T020 Implement request/response mapping and duplicate-code translation for `MunicipalityCodeConflict` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityMapper.java`
+- [X] T019 Implement the registration application service and application-generated UUID in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationService.java`
+- [X] T020 Implement request/response mapping and duplicate-code translation for `MunicipalityCodeConflict` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityMapper.java`
 
-**Dependencies**: T017 depends on T013. T019 depends on T017 and T016 and follows T006-T008. T020 depends on T019 and T009.
+**Dependencies**: T017 depends on T013. T019 depends on T016, T017, T018, and T047 and follows T006-T008. T020 depends on T019, T009, and T047.
 
 ### Blocked implementation for User Story 1
 
 - [X] T037 Add focused unit tests for the approved name allowlist, Unicode code-point boundaries, case preservation, and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java`
 - [X] T018 Implement name trimming and Unicode code-point validation for 2-150 characters using Unicode letters, U+0020 spaces, ASCII apostrophe (`'`), and ASCII hyphen-minus (`-`), with no additional Unicode normalization and rejection of decomposed combining marks, curly apostrophes, and non-ASCII dash variants, in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`
-- [ ] T021 BLOCKED by T010-T012 and T018-T020 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
+- [ ] T021 BLOCKED by T010-T012, T014, and T018-T020 — Implement `POST /api/v1/municipalities` with ADMIN authorization, 201 `Location`, normalized response, and RFC 9457 errors in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`
 
-**Dependencies**: T037 must fail before T018. T018 depends on T017 and T037 and is mandatory before T021. T021 depends on T018-T020 and remains blocked by T010-T012.
+**Dependencies**: T037 must fail before T018. T018 depends on T017 and T037 and is mandatory before T019, T021, and T023. T021 depends on T014 and T018-T020 and remains blocked by T010-T012.
 
 - [ ] T023 BLOCKED until T017-T021 and T044 are complete — Verify the Red-Green-Refactor cycle for executable registration tests with `./mvnw -Dtest=MunicipalityValidationTest,MunicipalityRegistrationApiTest,MunicipalityPersistenceIntegrationTest,MunicipalityConcurrencyIntegrationTest test`
 - [ ] T044 [P] BLOCKED by T010-T012 — Verify 401/403 registration behavior and deny missing, malformed, READER, unrecognized, and unauthorized roles in `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRegistrationSecurityTest.java`
@@ -156,9 +157,9 @@ Blocked tasks must not be implemented or bypassed.
 - Foundational tests: T015 and T043 must precede T005-T009, respectively.
 - Foundational implementation: T005 precedes T006-T008. T006-T008 precede US1/US2 application implementation.
 - JWT foundation: T010 precedes T011; T011 precedes T012 and T032-T033. T010-T012 propagate to T021, T029-T30, T044, T040 manual validation, and T042.
-- Name validation: T037 precedes T018; T018 is mandatory before T021 and T023.
+- Name validation: T037 precedes T018; T018 is mandatory before T019, T021, and T023.
 - Initial API version: `/api/v1` is approved; T036 publishes the approved contract and compatibility/deprecation policy remains deferred.
-- User Story 1: T013 precedes T017; T014 precedes T019-T021; T016 precedes T019-T020; T045 precedes T019.
+- User Story 1: T013 precedes T017; T014 is a test-first prerequisite of T021 only; T016 precedes T019; T045 precedes T019; T047 is a test-first prerequisite of T019-T020; T018 precedes T019.
 - User Story 2: T024-T026 precede T027-T029; T027 precedes T029.
 - Polish: T046, T038, T037, and T036 are executable now; T040 manual JWT checks, T042, and JWT-dependent tasks remain approval-blocked.
 
@@ -166,9 +167,9 @@ Blocked tasks must not be implemented or bypassed.
 
 1. Complete T001-T004 setup.
 2. Demonstrate T015 and T043 failures, then implement T005-T009 foundation.
-3. Demonstrate US1 tests T013-T016 and T045 failing, then implement T017; demonstrate T037 failing, then implement T018; then implement T019-T020.
+3. Demonstrate US1 tests T013-T016, T045, and T047 failing; implement T017; demonstrate T037 failing, then implement T018; implement T019-T020 after T047 (and T016 before T019), with T018 complete before T019. T014 remains test-first only for T021.
 4. Demonstrate US2 tests T024-T026 failing, then implement T027.
-5. Obtain JWT approval for T010-T012, T021, T029-T30, T032-T33, T044, and T042.
+5. Obtain JWT approval for T010-T012, T021, T029-T30, T032-T33, T044, and T042; demonstrate T014 failing before implementing T021.
 6. Complete T036 for the approved `/api/v1` contract; compatibility/deprecation policy remains deferred.
 7. Run T040-T041 and report actual results and remaining blockers.
 
