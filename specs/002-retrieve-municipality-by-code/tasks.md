@@ -60,19 +60,20 @@ description: "Implementation tasks for retrieving municipalities by business cod
 - [ ] T006 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java` with a Testcontainers PostgreSQL test that persists through existing registration, finds the same municipality by canonical code with `findByCode`, and proves the successful lookup leaves the stored row unchanged
 - [ ] T007 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing ADMIN and READER tests for `GET /api/v1/municipalities/by-code/{code}`, lowercase and encoded surrounding whitespace, response equality with UUID retrieval, and route selection for the complete two-segment path
 - [ ] T008 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java` with request-level code-route tests for ADMIN/READER success and unauthenticated, malformed-token, missing-role, malformed-role, and unrecognized-role denial for existing and unknown codes without `id`, `code`, or `name` disclosure
+- [ ] T009 [P] [US1] RED update `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java` to assert feature 001's two routes remain an unchanged subset of the cumulative feature 002 contract and that the cumulative contract expects exactly registration, UUID retrieval, and code retrieval; demonstrate only the not-yet-implemented code route is missing while unchanged feature 001 assertions remain green
 
 ### GREEN Implementation
 
-- [ ] T009 [US1] GREEN add the exact derived `findByCode(String normalizedCode)` query to `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRepository.java` without adding a schema or migration
-- [ ] T010 [US1] GREEN extend `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` with `retrieveByCode`, normalize through `Municipality.normalizeCode`, query with the canonical value, reuse the mapper, and reuse `MunicipalityNotFoundException` while preserving `retrieve(UUID)`
-- [ ] T011 [US1] GREEN add `GET /by-code/{code}` beside the existing UUID route in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`, delegate to code retrieval, and reuse `MunicipalityResponse` without changing the UUID handler
-- [ ] T012 [US1] GREEN add an exact GET matcher for `/api/v1/municipalities/by-code/*` with `ADMIN` or `READER` in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`, retaining the existing POST and one-segment GET rules plus deny-by-default
+- [ ] T010 [US1] GREEN add the exact derived `findByCode(String normalizedCode)` query to `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRepository.java` without adding a schema or migration
+- [ ] T011 [US1] GREEN extend `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` with `retrieveByCode`, normalize through `Municipality.normalizeCode`, query with the canonical value, reuse the mapper, and reuse `MunicipalityNotFoundException` while preserving `retrieve(UUID)`
+- [ ] T012 [US1] GREEN after T009 add `GET /by-code/{code}` beside the existing UUID route in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`, delegate to code retrieval, and reuse `MunicipalityResponse` without changing the UUID handler
+- [ ] T013 [US1] GREEN add an exact GET matcher for `/api/v1/municipalities/by-code/*` with `ADMIN` or `READER` in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`, retaining the existing POST and one-segment GET rules plus deny-by-default
 
 ### REFACTOR Verification
 
-- [ ] T013 [US1] REFACTOR run the focused service, PostgreSQL integration, API, and request-level security tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, and `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java`, retaining both code and UUID retrieval coverage
+- [ ] T014 [US1] REFACTOR run the focused service, PostgreSQL integration, API, cumulative route-scope, and request-level security tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`, and `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java`, retaining both code and UUID retrieval coverage
 
-**Checkpoint**: Successful code lookup satisfies the approved request-level security contract and is independently testable without broadening access; UUID retrieval still passes unchanged. This increment is not deployable until US2 supplies the complete invalid-versus-unknown error contract.
+**Checkpoint**: The cumulative contract and controller expose exactly the approved three routes; successful code lookup satisfies the request-level security contract and remains independently testable without broadening access; UUID retrieval and feature 001 route assertions still pass unchanged. This increment is not deployable until US2 supplies the complete invalid-versus-unknown error contract.
 
 ---
 
@@ -84,19 +85,19 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 ### RED Tests
 
-- [ ] T014 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java` with failing cases for invalid and whitespace-only codes proving repository access does not occur, plus valid unregistered codes proving `MunicipalityNotFoundException`
-- [ ] T015 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing cases for length 5, length 11, punctuation, internal whitespace, non-ASCII letters, empty/whitespace-only decoded values, a valid unknown code, and the incomplete `/by-code` request
-- [ ] T016 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java` with a failing sanitized mapping test for `InvalidMunicipalityCodeException` to HTTP 400 and `INVALID_MUNICIPALITY_CODE`
+- [ ] T015 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java` with failing cases for null, empty, whitespace-only, and otherwise invalid codes proving repository access does not occur, plus valid unregistered codes proving `MunicipalityNotFoundException`
+- [ ] T016 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing cases for length 5, length 11, punctuation, internal whitespace, non-ASCII letters, encoded whitespace-only path values, a valid unknown code, and the incomplete `/by-code` request
+- [ ] T017 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java` with a failing sanitized mapping test for `InvalidMunicipalityCodeException` to HTTP 400 and `INVALID_MUNICIPALITY_CODE`
 
 ### GREEN Implementation
 
-- [ ] T017 [US2] GREEN add the feature-owned `InvalidMunicipalityCodeException` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/exception/InvalidMunicipalityCodeException.java` as a conventional class extending `RuntimeException`, following the existing municipality exception constructors, with no raw submitted code in its message
-- [ ] T018 [US2] GREEN after T017 add `INVALID_MUNICIPALITY_CODE` to `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java` and map `InvalidMunicipalityCodeException` to a sanitized 400 Problem Detail in `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandler.java`
-- [ ] T019 [US2] GREEN after T017 update `retrieveByCode` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` to translate normalization failures into `InvalidMunicipalityCodeException` before repository access and retain not-found handling for valid normalized codes
+- [ ] T018 [US2] GREEN add the feature-owned `InvalidMunicipalityCodeException` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/exception/InvalidMunicipalityCodeException.java` as a conventional class extending `RuntimeException`, following the existing municipality exception constructors, with no raw submitted code in its message
+- [ ] T019 [US2] GREEN after T018 add `INVALID_MUNICIPALITY_CODE` to `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java` and map `InvalidMunicipalityCodeException` to a sanitized 400 Problem Detail in `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandler.java`
+- [ ] T020 [US2] GREEN after T018 update `retrieveByCode` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` to translate normalization failures into `InvalidMunicipalityCodeException` before repository access and retain not-found handling for valid normalized codes
 
 ### REFACTOR Verification
 
-- [ ] T020 [US2] REFACTOR after T018 and T019 run the focused service, API, and error-handler tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, and `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java`, confirming raw invalid input is not echoed
+- [ ] T021 [US2] REFACTOR after T019 and T020 run the focused service, API, and error-handler tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, and `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java`, confirming raw invalid input is not echoed
 
 **Checkpoint**: Successful, invalid, unknown, denied, and missing-segment outcomes now satisfy the approved security and error contracts without changing UUID error semantics; the complete US1+US2 increment is the first deployable code-retrieval scope
 
@@ -110,7 +111,6 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 ### RED and Regression Tests
 
-- [ ] T021 [P] [US3] REGRESSION update `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java` to assert feature 001's two routes remain an unchanged subset of the cumulative feature 002 contract and that exactly registration, UUID retrieval, and code retrieval are implemented; permit unchanged feature 001 assertions to remain green
 - [ ] T022 [P] [US3] REGRESSION extend `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java` to exercise successful, invalid, and valid-unknown service lookups against Testcontainers PostgreSQL and assert municipality count plus stored `id`, `code`, and `name` remain unchanged; do not force existing read-only behavior to fail
 
 ### REFACTOR Verification
@@ -138,8 +138,8 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 - **Setup (Phase 1)**: No dependency
 - **Foundational (Phase 2)**: Depends on T001; blocks all user stories
-- **US1 (Phase 3)**: Depends on T004; its request-level security tests T008 and exact matcher T012 are required before the T013 checkpoint
-- **US2 (Phase 4)**: Depends on US1 so the secured complete route exists; T018 depends on exception creation T017, and T019 depends on T017
+- **US1 (Phase 3)**: Depends on T004; T009 must demonstrate the cumulative route-contract gap before controller implementation T012, request-level security tests T008 must precede exact matcher T013, and T012-T013 are required before the T014 checkpoint
+- **US2 (Phase 4)**: Depends on US1 so the secured complete route exists; T019 depends on exception creation T018, and T020 depends on T018
 - **US3 (Phase 5)**: Depends on US1 secured route behavior and US2 stabilized error behavior
 - **Polish (Phase 6)**: Depends on all desired stories
 
@@ -170,6 +170,7 @@ Full cumulative verification
 - Shared invariant normalization before service behavior
 - Repository before service usage
 - Service before controller exposure
+- Cumulative route-contract RED assertion before controller exposure
 - Security RED tests before the exact matcher; both complete before the US1 checkpoint
 - Exception creation before its handler mapping or service translation
 - Error type and API mapping before invalid-code behavior is considered complete
@@ -179,24 +180,20 @@ Full cumulative verification
 
 ### User Story 1
 
-- T005, T006, T007, and T008 can run in parallel because they change different test files after the foundational normalization task
+- T005, T006, T007, T008, and T009 can run in parallel because they change different test files after the foundational normalization task
 
 ### User Story 2
 
-- T014, T015, and T016 can run in parallel across service, API, and error-handler test files
-- T017 starts before dependent tasks T018 and T019; do not execute the handler or service exception changes in parallel with exception creation
-
-### User Story 3
-
-- T021 and T022 can run in parallel across cumulative route-contract and PostgreSQL integration test files
+- T015, T016, and T017 can run in parallel across service, API, and error-handler test files
+- T018 starts before dependent tasks T019 and T020; do not execute the handler or service exception changes in parallel with exception creation
 
 ## Implementation Strategy
 
 ### First Deployable Increment (User Stories 1 and 2)
 
 1. Complete Phase 1 and Phase 2
-2. Complete US1 through T013, including request-level authorization and the exact matcher
-3. Complete US2 through T020, including sanitized invalid-code and existing not-found contracts
+2. Complete US1 through T014, including the RED cumulative route-contract update, request-level authorization, and the exact matcher
+3. Complete US2 through T021, including sanitized invalid-code and existing not-found contracts
 4. Stop and validate normalized lookup, response equality, denied access, invalid versus unknown outcomes, missing-segment behavior, and unchanged UUID retrieval
 5. Treat US1+US2 as the first deployable increment only after its approved security and error contracts pass
 
