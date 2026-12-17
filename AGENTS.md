@@ -21,6 +21,7 @@ municipalities.
 - Use @Getter and controlled constructors for JPA entities.
 - Do not use @Data on JPA entities.
 - Avoid unnecessary setters.
+- Clean classes : delete unused import
 
 ## Package Organization
 
