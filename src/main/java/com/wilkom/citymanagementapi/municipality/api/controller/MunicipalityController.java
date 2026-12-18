@@ -43,7 +43,17 @@ public class MunicipalityController {
 	@GetMapping("/{id}")
 	public ResponseEntity<MunicipalityResponse> retrieve(@PathVariable UUID id) {
 		Municipality municipality = retrievalService.retrieve(id);
-		return ResponseEntity.ok(new MunicipalityResponse(
-				municipality.id(), municipality.code(), municipality.name()));
+		return ResponseEntity.ok(toResponse(municipality));
+	}
+
+	@GetMapping("/by-code/{code}")
+	public ResponseEntity<MunicipalityResponse> retrieveByCode(@PathVariable String code) {
+		Municipality municipality = retrievalService.retrieveByCode(code);
+		return ResponseEntity.ok(toResponse(municipality));
+	}
+
+	private MunicipalityResponse toResponse(Municipality municipality) {
+		return new MunicipalityResponse(
+				municipality.id(), municipality.code(), municipality.name());
 	}
 }

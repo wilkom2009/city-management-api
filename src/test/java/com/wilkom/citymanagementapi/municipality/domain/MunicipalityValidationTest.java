@@ -13,6 +13,38 @@ import org.junit.jupiter.api.Test;
 class MunicipalityValidationTest {
 
 	@Test
+	void normalizesAValidCode() {
+		assertEquals("AB1234", Municipality.normalizeCode("  ab1234  "));
+	}
+
+	@Test
+	void normalizesCodesWithLocaleRoot() {
+		Locale originalLocale = Locale.getDefault();
+		try {
+			Locale.setDefault(Locale.forLanguageTag("tr"));
+			assertEquals("ABCI23", Municipality.normalizeCode("abci23"));
+		} finally {
+			Locale.setDefault(originalLocale);
+		}
+	}
+
+	@Test
+	void rejectsInvalidCodesDuringNormalization() {
+		assertThrows(IllegalArgumentException.class, () -> Municipality.normalizeCode(null));
+		assertThrows(IllegalArgumentException.class, () -> Municipality.normalizeCode(""));
+		assertThrows(IllegalArgumentException.class, () -> Municipality.normalizeCode("   "));
+		assertThrows(IllegalArgumentException.class, () -> Municipality.normalizeCode("ABC12"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.normalizeCode("ABC12345678"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.normalizeCode("ABC 123"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.normalizeCode("ABC-123"));
+		assertThrows(IllegalArgumentException.class,
+				() -> Municipality.normalizeCode("ÅBC123"));
+	}
+
+	@Test
 	void trimsAndUppercasesAnAsciiCode() {
 		Municipality municipality = Municipality.create(UUID.randomUUID(), "  ab1234  ", "  Sainte-Marie  ");
 

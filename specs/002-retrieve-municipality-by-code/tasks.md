@@ -30,7 +30,7 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 **Purpose**: Establish the approved feature 001 baseline before introducing behavior
 
-- [ ] T001 Verify the untouched feature 001 baseline with `./mvnw clean test` using `pom.xml` and record the actual result before changing any production or test file
+- [X] T001 Verify the untouched feature 001 baseline with `./mvnw clean test` using `pom.xml` and record the actual result before changing any production or test file
 
 ---
 
@@ -40,9 +40,9 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 **CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T002 RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java` with focused failing tests for `Municipality.normalizeCode`: accept surrounding whitespace and lowercase, use `Locale.ROOT`, and reject null, empty, whitespace-only, fewer than 6 or more than 10 characters, internal whitespace, punctuation, and non-ASCII letters
-- [ ] T003 GREEN expose `Municipality.normalizeCode` and use it from the record constructor in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`, preserving `isValidCode`, trimming, the 6-10 ASCII letter/digit rule, uppercase `Locale.ROOT`, and existing registration behavior
-- [ ] T004 REFACTOR run the domain and feature 001 registration tests in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java` and `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationServiceTest.java`, then remove duplication without changing their passing outcomes
+- [X] T002 RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java` with focused failing tests for `Municipality.normalizeCode`: accept surrounding whitespace and lowercase, use `Locale.ROOT`, and reject null, empty, whitespace-only, fewer than 6 or more than 10 characters, internal whitespace, punctuation, and non-ASCII letters
+- [X] T003 GREEN expose `Municipality.normalizeCode` and use it from the record constructor in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/Municipality.java`, preserving `isValidCode`, trimming, the 6-10 ASCII letter/digit rule, uppercase `Locale.ROOT`, and existing registration behavior
+- [X] T004 REFACTOR run the domain and feature 001 registration tests in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityValidationTest.java` and `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRegistrationServiceTest.java`, then remove duplication without changing their passing outcomes
 
 **Checkpoint**: Municipality code validation and normalization have one tested authority; feature 001 registration remains green
 
@@ -56,22 +56,22 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 ### RED Tests
 
-- [ ] T005 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java` with failing tests proving `retrieveByCode` sends the normalized uppercase code to the repository, maps the returned entity, and leaves UUID retrieval expectations intact
-- [ ] T006 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java` with a Testcontainers PostgreSQL test that persists through existing registration, finds the same municipality by canonical code with `findByCode`, and proves the successful lookup leaves the stored row unchanged
-- [ ] T007 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing ADMIN and READER tests for `GET /api/v1/municipalities/by-code/{code}`, lowercase and encoded surrounding whitespace, response equality with UUID retrieval, and route selection for the complete two-segment path
-- [ ] T008 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java` with request-level code-route tests for ADMIN/READER success and unauthenticated, malformed-token, missing-role, malformed-role, and unrecognized-role denial for existing and unknown codes without `id`, `code`, or `name` disclosure
-- [ ] T009 [P] [US1] RED update `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java` to assert feature 001's two routes remain an unchanged subset of the cumulative feature 002 contract and that the cumulative contract expects exactly registration, UUID retrieval, and code retrieval; demonstrate only the not-yet-implemented code route is missing while unchanged feature 001 assertions remain green
+- [X] T005 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java` with failing tests proving `retrieveByCode` sends the normalized uppercase code to the repository, maps the returned entity, and leaves UUID retrieval expectations intact
+- [X] T006 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java` with a Testcontainers PostgreSQL test that persists through existing registration, finds the same municipality by canonical code with `findByCode`, and proves the successful lookup leaves the stored row unchanged
+- [X] T007 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing ADMIN and READER tests for `GET /api/v1/municipalities/by-code/{code}`, lowercase and encoded surrounding whitespace, response equality with UUID retrieval, and route selection for the complete two-segment path
+- [X] T008 [P] [US1] RED extend `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java` with request-level code-route tests for ADMIN/READER success and unauthenticated, malformed-token, missing-role, malformed-role, and unrecognized-role denial for existing and unknown codes without `id`, `code`, or `name` disclosure
+- [X] T009 [P] [US1] RED update `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java` to assert feature 001's two routes remain an unchanged subset of the cumulative feature 002 contract and that the cumulative contract expects exactly registration, UUID retrieval, and code retrieval; demonstrate only the not-yet-implemented code route is missing while unchanged feature 001 assertions remain green
 
 ### GREEN Implementation
 
-- [ ] T010 [US1] GREEN add the exact derived `findByCode(String normalizedCode)` query to `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRepository.java` without adding a schema or migration
-- [ ] T011 [US1] GREEN extend `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` with `retrieveByCode`, normalize through `Municipality.normalizeCode`, query with the canonical value, reuse the mapper, and reuse `MunicipalityNotFoundException` while preserving `retrieve(UUID)`
-- [ ] T012 [US1] GREEN after T009 add `GET /by-code/{code}` beside the existing UUID route in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`, delegate to code retrieval, and reuse `MunicipalityResponse` without changing the UUID handler
-- [ ] T013 [US1] GREEN add an exact GET matcher for `/api/v1/municipalities/by-code/*` with `ADMIN` or `READER` in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`, retaining the existing POST and one-segment GET rules plus deny-by-default
+- [X] T010 [US1] GREEN add the exact derived `findByCode(String normalizedCode)` query to `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRepository.java` without adding a schema or migration
+- [X] T011 [US1] GREEN extend `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` with `retrieveByCode`, normalize through `Municipality.normalizeCode`, query with the canonical value, reuse the mapper, and reuse `MunicipalityNotFoundException` while preserving `retrieve(UUID)`
+- [X] T012 [US1] GREEN after T009 add `GET /by-code/{code}` beside the existing UUID route in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java`, delegate to code retrieval, and reuse `MunicipalityResponse` without changing the UUID handler
+- [X] T013 [US1] GREEN add an exact GET matcher for `/api/v1/municipalities/by-code/*` with `ADMIN` or `READER` in `src/main/java/com/wilkom/citymanagementapi/security/SecurityConfiguration.java`, retaining the existing POST and one-segment GET rules plus deny-by-default
 
 ### REFACTOR Verification
 
-- [ ] T014 [US1] REFACTOR run the focused service, PostgreSQL integration, API, cumulative route-scope, and request-level security tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`, and `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java`, retaining both code and UUID retrieval coverage
+- [X] T014 [US1] REFACTOR run the focused service, PostgreSQL integration, API, cumulative route-scope, and request-level security tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityRetrievalIntegrationTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`, and `src/test/java/com/wilkom/citymanagementapi/security/MunicipalityRetrievalSecurityTest.java`, retaining both code and UUID retrieval coverage
 
 **Checkpoint**: The cumulative contract and controller expose exactly the approved three routes; successful code lookup satisfies the request-level security contract and remains independently testable without broadening access; UUID retrieval and feature 001 route assertions still pass unchanged. This increment is not deployable until US2 supplies the complete invalid-versus-unknown error contract.
 
@@ -85,19 +85,19 @@ description: "Implementation tasks for retrieving municipalities by business cod
 
 ### RED Tests
 
-- [ ] T015 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java` with failing cases for null, empty, whitespace-only, and otherwise invalid codes proving repository access does not occur, plus valid unregistered codes proving `MunicipalityNotFoundException`
-- [ ] T016 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing cases for length 5, length 11, punctuation, internal whitespace, non-ASCII letters, encoded whitespace-only path values, a valid unknown code, and the incomplete `/by-code` request
-- [ ] T017 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java` with a failing sanitized mapping test for `InvalidMunicipalityCodeException` to HTTP 400 and `INVALID_MUNICIPALITY_CODE`
+- [X] T015 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java` with failing cases for null, empty, whitespace-only, and otherwise invalid codes proving repository access does not occur, plus valid unregistered codes proving `MunicipalityNotFoundException`
+- [X] T016 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` with failing cases for length 5, length 11, punctuation, internal whitespace, non-ASCII letters, encoded whitespace-only path values, a valid unknown code, and the incomplete `/by-code` request
+- [X] T017 [P] [US2] RED extend `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java` with a failing sanitized mapping test for `InvalidMunicipalityCodeException` to HTTP 400 and `INVALID_MUNICIPALITY_CODE`
 
 ### GREEN Implementation
 
-- [ ] T018 [US2] GREEN add the feature-owned `InvalidMunicipalityCodeException` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/exception/InvalidMunicipalityCodeException.java` as a conventional class extending `RuntimeException`, following the existing municipality exception constructors, with no raw submitted code in its message
-- [ ] T019 [US2] GREEN after T018 add `INVALID_MUNICIPALITY_CODE` to `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java` and map `InvalidMunicipalityCodeException` to a sanitized 400 Problem Detail in `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandler.java`
-- [ ] T020 [US2] GREEN after T018 update `retrieveByCode` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` to translate normalization failures into `InvalidMunicipalityCodeException` before repository access and retain not-found handling for valid normalized codes
+- [X] T018 [US2] GREEN add the feature-owned `InvalidMunicipalityCodeException` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/exception/InvalidMunicipalityCodeException.java` as a conventional class extending `RuntimeException`, following the existing municipality exception constructors, with no raw submitted code in its message
+- [X] T019 [US2] GREEN after T018 add `INVALID_MUNICIPALITY_CODE` to `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java` and map `InvalidMunicipalityCodeException` to a sanitized 400 Problem Detail in `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandler.java`
+- [X] T020 [US2] GREEN after T018 update `retrieveByCode` in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java` to translate normalization failures into `InvalidMunicipalityCodeException` before repository access and retain not-found handling for valid normalized codes
 
 ### REFACTOR Verification
 
-- [ ] T021 [US2] REFACTOR after T019 and T020 run the focused service, API, and error-handler tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, and `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java`, confirming raw invalid input is not echoed
+- [X] T021 [US2] REFACTOR after T019 and T020 run the focused service, API, and error-handler tests in `src/test/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalServiceTest.java`, `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java`, and `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java`, confirming raw invalid input is not echoed
 
 **Checkpoint**: Successful, invalid, unknown, denied, and missing-segment outcomes now satisfy the approved security and error contracts without changing UUID error semantics; the complete US1+US2 increment is the first deployable code-retrieval scope
 

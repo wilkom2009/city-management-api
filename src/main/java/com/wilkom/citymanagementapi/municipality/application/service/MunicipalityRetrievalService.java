@@ -1,5 +1,6 @@
 package com.wilkom.citymanagementapi.municipality.application.service;
 
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import com.wilkom.citymanagementapi.municipality.domain.Municipality;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityRepository;
@@ -18,5 +19,20 @@ public class MunicipalityRetrievalService {
 		return municipalityRepository.findById(id)
 				.map(municipalityMapper::toDomain)
 				.orElseThrow(MunicipalityNotFoundException::new);
+	}
+
+	public Municipality retrieveByCode(String code) {
+		String normalizedCode = normalizeCode(code);
+		return municipalityRepository.findByCode(normalizedCode)
+				.map(municipalityMapper::toDomain)
+				.orElseThrow(MunicipalityNotFoundException::new);
+	}
+
+	private String normalizeCode(String code) {
+		try {
+			return Municipality.normalizeCode(code);
+		} catch (IllegalArgumentException exception) {
+			throw new InvalidMunicipalityCodeException();
+		}
 	}
 }

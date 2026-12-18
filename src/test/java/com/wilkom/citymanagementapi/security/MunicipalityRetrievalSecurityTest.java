@@ -93,6 +93,53 @@ class MunicipalityRetrievalSecurityTest {
 		assertForbidden(roleToken("OWNER"));
 	}
 
+	@Test
+	void permitsAdminAndReaderRetrievalByCode() throws Exception {
+		for (String role : new String[] { "ADMIN", "READER" }) {
+			assertCodeRetrievalAllowed(roleToken(role), "AB1234");
+			assertCodeRetrievalAllowed(roleToken(role), "ZZ9999");
+		}
+	}
+
+	@Test
+	void rejectsCodeRetrievalWithoutBearerTokenWithoutDisclosure() throws Exception {
+		for (String code : new String[] { "AB1234", "ZZ9999" }) {
+			mockMvc.perform(codeRetrievalRequest(code, null))
+					.andExpect(status().isUnauthorized())
+					.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+					.andExpect(jsonPath("$.errorCode").value("UNAUTHENTICATED"))
+					.andExpect(jsonPath("$.id").doesNotExist())
+					.andExpect(jsonPath("$.code").doesNotExist())
+					.andExpect(jsonPath("$.name").doesNotExist());
+		}
+	}
+
+	@Test
+	void rejectsMalformedBearerTokenForCodeRetrievalWithoutDisclosure() throws Exception {
+		for (String code : new String[] { "AB1234", "ZZ9999" }) {
+			mockMvc.perform(codeRetrievalRequest(code, "Bearer malformed.jwt.token"))
+					.andExpect(status().isUnauthorized())
+					.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+					.andExpect(jsonPath("$.errorCode").value("UNAUTHENTICATED"))
+					.andExpect(jsonPath("$.id").doesNotExist())
+					.andExpect(jsonPath("$.code").doesNotExist())
+					.andExpect(jsonPath("$.name").doesNotExist());
+		}
+	}
+
+	@Test
+	void deniesCodeRetrievalForMissingOrMalformedRolesWithoutDisclosure() throws Exception {
+		assertCodeRetrievalForbidden(
+				SecurityTestSupport.token(SecurityTestSupport.NOW.plusSeconds(60), Map.of()));
+		assertCodeRetrievalForbidden(SecurityTestSupport.token(
+				SecurityTestSupport.NOW.plusSeconds(60), Map.of("roles", "READER")));
+	}
+
+	@Test
+	void deniesCodeRetrievalForUnrecognizedRoleWithoutDisclosure() throws Exception {
+		assertCodeRetrievalForbidden(roleToken("OWNER"));
+	}
+
 	private void assertRetrievalAllowed(String token) throws Exception {
 		mockMvc.perform(retrievalRequest(bearer(token)))
 				.andExpect(status().isOk())
@@ -106,9 +153,39 @@ class MunicipalityRetrievalSecurityTest {
 				.andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
 	}
 
+	private void assertCodeRetrievalAllowed(String token, String code) throws Exception {
+		if ("AB1234".equals(code)) {
+			mockMvc.perform(codeRetrievalRequest(code, bearer(token)))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.id").value(MUNICIPALITY_ID.toString()));
+		} else {
+			mockMvc.perform(codeRetrievalRequest(code, bearer(token)))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.errorCode").value("MUNICIPALITY_NOT_FOUND"));
+		}
+	}
+
+	private void assertCodeRetrievalForbidden(String token) throws Exception {
+		for (String code : new String[] { "AB1234", "ZZ9999" }) {
+			mockMvc.perform(codeRetrievalRequest(code, bearer(token)))
+					.andExpect(status().isForbidden())
+					.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+					.andExpect(jsonPath("$.errorCode").value("FORBIDDEN"))
+					.andExpect(jsonPath("$.id").doesNotExist())
+					.andExpect(jsonPath("$.code").doesNotExist())
+					.andExpect(jsonPath("$.name").doesNotExist());
+		}
+	}
+
 	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder retrievalRequest(
 			String authorization) {
 		var request = get("/api/v1/municipalities/{id}", MUNICIPALITY_ID);
+		return authorization == null ? request : request.header("Authorization", authorization);
+	}
+
+	private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder codeRetrievalRequest(
+			String code, String authorization) {
+		var request = get("/api/v1/municipalities/by-code/{code}", code);
 		return authorization == null ? request : request.header("Authorization", authorization);
 	}
 

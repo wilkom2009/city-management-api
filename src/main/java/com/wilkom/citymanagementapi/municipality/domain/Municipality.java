@@ -19,21 +19,24 @@ public record Municipality(UUID id, String code, String name) {
 			throw new IllegalArgumentException("Municipality name is required");
 		}
 
-		if (!isValidCode(code)) {
-			throw new IllegalArgumentException(
-					"Municipality code must contain 6-10 ASCII letters or digits");
-		}
+		code = normalizeCode(code);
 		if (!isValidName(name)) {
 			throw new IllegalArgumentException(
 					"Municipality name must contain 2-150 letters, spaces, apostrophes, or hyphens");
 		}
-
-		code = code.trim().toUpperCase(Locale.ROOT);
 		name = name.strip();
 	}
 
 	public static boolean isValidCode(String code) {
 		return code != null && CODE_PATTERN.matcher(code.trim()).matches();
+	}
+
+	public static String normalizeCode(String code) {
+		if (!isValidCode(code)) {
+			throw new IllegalArgumentException(
+					"Municipality code must contain 6-10 ASCII letters or digits");
+		}
+		return code.trim().toUpperCase(Locale.ROOT);
 	}
 
 	public static boolean isValidName(String name) {

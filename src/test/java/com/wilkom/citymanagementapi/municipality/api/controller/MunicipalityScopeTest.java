@@ -49,11 +49,19 @@ class MunicipalityScopeTest {
 	private static final String MUNICIPALITIES_PATH = "/api/v1/municipalities";
 	private static final String MUNICIPALITY_ID_PATH = MUNICIPALITIES_PATH
 			+ "/123e4567-e89b-12d3-a456-426614174000";
+	private static final String FEATURE_001_CONTRACT =
+			"specs/001-municipality-registration-retrieval/contracts/openapi.yaml";
+	private static final String FEATURE_002_CONTRACT =
+			"specs/002-retrieve-municipality-by-code/contracts/openapi.yaml";
 	private static final String USER_PATH = "/api/v1/users";
 	private static final String USER_ID_PATH = USER_PATH + "/123e4567-e89b-12d3-a456-426614174001";
-	private static final Set<Route> APPROVED_ROUTES = Set.of(
+	private static final Set<Route> FEATURE_001_ROUTES = Set.of(
 			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
 			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET));
+	private static final Set<Route> FEATURE_002_ROUTES = Set.of(
+			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
+			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET),
+			new Route(MUNICIPALITIES_PATH + "/by-code/{code}", RequestMethod.GET));
 
 	@Container
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
@@ -75,9 +83,15 @@ class MunicipalityScopeTest {
 
 	@Test
 	void implementedRoutesMatchTheApprovedVersionedOpenApiContract() throws IOException {
-		Set<Route> contractRoutes = contractRoutes();
+		Set<Route> feature001Routes = contractRoutes(FEATURE_001_CONTRACT);
+		Set<Route> contractRoutes = contractRoutes(FEATURE_002_CONTRACT);
 
-		assertEquals(APPROVED_ROUTES, contractRoutes);
+		assertEquals(FEATURE_001_ROUTES, feature001Routes);
+		assertEquals(FEATURE_001_ROUTES, Set.of(
+				contractRoutes.stream()
+						.filter(feature001Routes::contains)
+						.toArray(Route[]::new)));
+		assertEquals(FEATURE_002_ROUTES, contractRoutes);
 		assertEquals(contractRoutes, municipalityControllerRoutes());
 	}
 
@@ -90,9 +104,8 @@ class MunicipalityScopeTest {
 		}
 	}
 
-	private Set<Route> contractRoutes() throws IOException {
-		Path contractPath = Path.of(
-				"specs/001-municipality-registration-retrieval/contracts/openapi.yaml");
+	private Set<Route> contractRoutes(String contract) throws IOException {
+		Path contractPath = Path.of(contract);
 		try (var input = Files.newInputStream(contractPath)) {
 			Map<?, ?> document = assertInstanceOf(Map.class, new Yaml().load(input));
 			Map<?, ?> paths = assertInstanceOf(Map.class, document.get("paths"));

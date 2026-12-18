@@ -40,11 +40,16 @@ class MunicipalityRetrievalIntegrationTest {
 	void retrievesPersistedUuidNormalizedCodeAndCasePreservedName() {
 		var registered = registrationService.register(
 				new MunicipalityRegistrationCommand("  ab1234  ", "  Sainte-Marie  "));
+		long countBeforeLookup = municipalityRepository.count();
 
-		MunicipalityEntity retrieved = municipalityRepository.findById(registered.id()).orElseThrow();
+		MunicipalityEntity retrievedByCode = municipalityRepository.findByCode("AB1234").orElseThrow();
+		MunicipalityEntity retrievedById = municipalityRepository.findById(registered.id()).orElseThrow();
 
-		assertEquals(registered.id(), retrieved.getId());
-		assertEquals("AB1234", retrieved.getCode());
-		assertEquals("Sainte-Marie", retrieved.getName());
+		assertEquals(retrievedById.getId(), retrievedByCode.getId());
+		assertEquals(retrievedById.getCode(), retrievedByCode.getCode());
+		assertEquals(retrievedById.getName(), retrievedByCode.getName());
+		assertEquals("AB1234", retrievedByCode.getCode());
+		assertEquals("Sainte-Marie", retrievedByCode.getName());
+		assertEquals(countBeforeLookup, municipalityRepository.count());
 	}
 }

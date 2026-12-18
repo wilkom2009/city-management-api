@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityCodeConflictException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import jakarta.validation.Valid;
@@ -152,6 +153,18 @@ class GlobalRestExceptionHandlerTest {
 	}
 
 	@Test
+	void invalidMunicipalityCodeUsesSanitizedStableBadRequestCode() throws Exception {
+		mockMvc.perform(get("/test/municipality-code/SENSITIVE-RAW-CODE"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errorCode").value("INVALID_MUNICIPALITY_CODE"))
+				.andExpect(jsonPath("$.detail")
+						.value("The municipality code must contain 6-10 ASCII letters or digits."))
+				.andExpect(content().string(not(containsString("SENSITIVE-RAW-CODE"))));
+	}
+
+	@Test
 	void unsupportedHttpMethodRetainsFrameworkStatus() throws Exception {
 		mockMvc.perform(get("/test/conflict"))
 				.andExpect(status().isMethodNotAllowed())
@@ -204,6 +217,11 @@ class GlobalRestExceptionHandlerTest {
 
 		@GetMapping("/test/municipality/{id}")
 		void municipality(@PathVariable UUID id) {
+		}
+
+		@GetMapping("/test/municipality-code/{code}")
+		void municipalityCode(@PathVariable String code) {
+			throw new InvalidMunicipalityCodeException();
 		}
 	}
 
