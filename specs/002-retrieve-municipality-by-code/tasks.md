@@ -125,21 +125,24 @@ description: "Implementation tasks for retrieving municipalities by business cod
 **Purpose**: Reconcile direct and indirect impacts across the municipality feature without changing approved scope
 
 - [X] T024 Review the touched production and test Java files under `src/main/java/com/wilkom/citymanagementapi/municipality/`, `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/`, `src/main/java/com/wilkom/citymanagementapi/security/`, and their mirrored `src/test/java/` paths; remove unused imports and preserve class-based exception conventions, records where appropriate, package boundaries, controlled constructors, injection style, and sanitized errors without adding behavior
-- [ ] T025 Execute every automated and manual acceptance check in `specs/002-retrieve-municipality-by-code/quickstart.md`, including normalized success, invalid/unknown distinction, missing-segment UUID behavior, security outcomes, PostgreSQL immutability, cumulative contract scope, and verification that no feature 002 Flyway migration exists
+- [X] T025 Execute every automated and manual acceptance check in `specs/002-retrieve-municipality-by-code/quickstart.md`, including normalized success, invalid/unknown distinction, missing-segment UUID behavior, security outcomes, PostgreSQL immutability, cumulative contract scope, and verification that no feature 002 Flyway migration exists
 - [X] T026 Run the full automated regression suite with `./mvnw clean test` from the repository root using `pom.xml` and verify feature 001 plus feature 002 domain, persistence, service, API, error, security, route-scope, and read-only coverage
-- [ ] T027 Run `git diff --check` and report the final feature 002 verification in `specs/002-retrieve-municipality-by-code/tasks.md`, recording the actual quickstart, full-suite, and whitespace-check results plus any limitation or failure without claiming completion when evidence is missing
+- [X] T027 Run `git diff --check` and report the final feature 002 verification in `specs/002-retrieve-municipality-by-code/tasks.md`, recording the actual quickstart, full-suite, and whitespace-check results plus any limitation or failure without claiming completion when evidence is missing
 
 ### Feature 002 Verification Evidence
 
 Recorded on 2026-12-18:
 
 - Automated quickstart coverage: PASS through the focused regression matrix (32 tests) and the complete `./mvnw clean test` suite (96 tests, 0 failures, 0 errors, 0 skipped). Test coverage includes normalized ADMIN/READER retrieval, invalid-versus-unknown outcomes, missing-segment UUID behavior, authorization denial without disclosure, firewall rejection of semicolon-bearing paths before application handling, PostgreSQL read-only immutability, registration/UUID regressions, cumulative route scope, and the sanitized error contract.
-- Manual quickstart API checks: NOT EXECUTED. Human execution is still required for the documented live `curl` requests, bearer tokens, normalized success, invalid/unknown responses, and missing-segment behavior.
+- Manual quickstart API checks: PASS. Live curl requests confirmed registration, UUID retrieval, ADMIN/READER code retrieval, lowercase and encoded whitespace normalization, invalid and unknown code responses, missing-segment behavior, authentication failures, and unauthorized role denial.
 - PostgreSQL migration check: PASS. The only applied Flyway migration present is `V1__create_municipality.sql`; feature 002 adds no migration.
 - Full automated suite: PASS. `./mvnw clean test` completed successfully with 96 tests, 0 failures, 0 errors, and 0 skipped in 25.081 seconds.
 - Whitespace validation: PASS. `git diff --check` exited with no output.
 - Final review correction: PASS. Restored Spring Security's default `StrictHttpFirewall`, restored standard controller `@PathVariable` binding, and verified firewall-rejected semicolon requests produce no `INVALID_MUNICIPALITY_CODE` application response and never invoke retrieval.
-- Limitation: T025 and T027 remain incomplete until the required manual quickstart evidence is supplied and recorded.
+- Manual PostgreSQL verification: PASS. The original municipality remained unchanged, with exactly one persisted record and only the V1 Flyway migration applied.
+- Standalone Swagger UI verification: PASS. The cumulative OpenAPI 3.1 contract, version 1.1.0, displayed exactly three approved operations. Interactive Swagger requests were not executed.
+- Non-blocking observation: Semicolon-bearing paths returned HTTP 400 in MockMvc and HTTP 401 in the running Tomcat application. Both rejected the request without exposing municipality data. The exact cause of the status difference was not established.
+- Final status: COMPLETED. All 27 tasks verified. No known blocking issue within the approved feature 002 scope
 
 ---
 
