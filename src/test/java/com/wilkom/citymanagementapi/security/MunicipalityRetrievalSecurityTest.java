@@ -1,12 +1,16 @@
 package com.wilkom.citymanagementapi.security;
 
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRetrievalService;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityEntity;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityRepository;
+import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -38,6 +43,9 @@ class MunicipalityRetrievalSecurityTest {
 
 	@Autowired
 	MunicipalityRepository municipalityRepository;
+
+	@MockitoSpyBean
+	MunicipalityRetrievalService retrievalService;
 
 	@DynamicPropertySource
 	static void applicationProperties(DynamicPropertyRegistry registry) {
@@ -138,6 +146,20 @@ class MunicipalityRetrievalSecurityTest {
 	@Test
 	void deniesCodeRetrievalForUnrecognizedRoleWithoutDisclosure() throws Exception {
 		assertCodeRetrievalForbidden(roleToken("OWNER"));
+	}
+
+	@Test
+	void rejectsSemicolonBearingCodePathsAtTheFirewallBeforeApplicationHandling() throws Exception {
+		clearInvocations(retrievalService);
+
+		for (String encodedCode : new String[] { "AB1234;ignored", "AB1234%3Bignored" }) {
+			mockMvc.perform(get(URI.create("/api/v1/municipalities/by-code/" + encodedCode))
+					.header("Authorization", bearer(roleToken("ADMIN"))))
+					.andExpect(status().isBadRequest())
+					.andExpect(content().string(""));
+		}
+
+		verifyNoInteractions(retrievalService);
 	}
 
 	private void assertRetrievalAllowed(String token) throws Exception {

@@ -1,10 +1,15 @@
 package com.wilkom.citymanagementapi.municipality.infrastructure.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityRegistrationCommand;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRegistrationService;
+import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRetrievalService;
 import com.wilkom.citymanagementapi.security.SecurityTestSupport;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +28,9 @@ class MunicipalityRetrievalIntegrationTest {
 
 	@Autowired
 	MunicipalityRegistrationService registrationService;
+
+	@Autowired
+	MunicipalityRetrievalService retrievalService;
 
 	@Autowired
 	MunicipalityRepository municipalityRepository;
@@ -51,5 +59,36 @@ class MunicipalityRetrievalIntegrationTest {
 		assertEquals("AB1234", retrievedByCode.getCode());
 		assertEquals("Sainte-Marie", retrievedByCode.getName());
 		assertEquals(countBeforeLookup, municipalityRepository.count());
+	}
+
+	@Test
+	void keepsPersistedMunicipalityUnchangedAcrossAllCodeLookupOutcomes() {
+		var registered = registrationService.register(
+				new MunicipalityRegistrationCommand("CD5678", "Port-Royal"));
+		long countBeforeLookups = municipalityRepository.count();
+
+		retrievalService.retrieveByCode("  cd5678  ");
+		assertPersistedMunicipalityUnchanged(
+				registered.id(), "CD5678", "Port-Royal", countBeforeLookups);
+
+		assertThrows(InvalidMunicipalityCodeException.class,
+				() -> retrievalService.retrieveByCode("CD12"));
+		assertPersistedMunicipalityUnchanged(
+				registered.id(), "CD5678", "Port-Royal", countBeforeLookups);
+
+		assertThrows(MunicipalityNotFoundException.class,
+				() -> retrievalService.retrieveByCode("ZZ9998"));
+		assertPersistedMunicipalityUnchanged(
+				registered.id(), "CD5678", "Port-Royal", countBeforeLookups);
+	}
+
+	private void assertPersistedMunicipalityUnchanged(
+			UUID id, String code, String name, long expectedCount) {
+		MunicipalityEntity persisted = municipalityRepository.findById(id).orElseThrow();
+
+		assertEquals(expectedCount, municipalityRepository.count());
+		assertEquals(id, persisted.getId());
+		assertEquals(code, persisted.getCode());
+		assertEquals(name, persisted.getName());
 	}
 }
