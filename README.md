@@ -318,3 +318,12 @@ Feature work follows the repository's Spec Kit workflow: specify requirements, c
 The experiment emphasizes that persistent context and acceptance criteria reduce ambiguity; explicit dependencies and approval gates improve execution control; and AI-generated tests and reviews require independent verification. Prompt-based guardrails complement, but do not replace, technical security controls.
 
 This branch remains an educational and comparative engineering experiment, not a production-ready AI development platform. Phase B deployment and external identity-provider integration remain deferred.
+
+## AI-Augmented Software Engineering Playbook
+
+This project also serves as a practical exploration of AI-augmented
+software engineering, covering context engineering, spec-driven
+development, human oversight, security guardrails, AI-assisted TDD,
+and productivity evaluation.
+
+See the [AI-Augmented Software Engineering Playbook](AI-Augmented-Software-Engineering-Playbook.md).
