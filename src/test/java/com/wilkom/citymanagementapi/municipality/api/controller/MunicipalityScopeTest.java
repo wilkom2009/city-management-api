@@ -15,13 +15,14 @@ import com.wilkom.citymanagementapi.security.SecurityTestSupport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -53,12 +54,19 @@ class MunicipalityScopeTest {
 			"specs/001-municipality-registration-retrieval/contracts/openapi.yaml";
 	private static final String FEATURE_002_CONTRACT =
 			"specs/002-retrieve-municipality-by-code/contracts/openapi.yaml";
+	private static final String FEATURE_003_CONTRACT =
+			"specs/003-paginated-municipality-listing/contracts/openapi.yaml";
 	private static final String USER_PATH = "/api/v1/users";
 	private static final String USER_ID_PATH = USER_PATH + "/123e4567-e89b-12d3-a456-426614174001";
 	private static final Set<Route> FEATURE_001_ROUTES = Set.of(
 			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
 			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET));
 	private static final Set<Route> FEATURE_002_ROUTES = Set.of(
+			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
+			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET),
+			new Route(MUNICIPALITIES_PATH + "/by-code/{code}", RequestMethod.GET));
+	private static final Set<Route> FEATURE_003_ROUTES = Set.of(
+			new Route(MUNICIPALITIES_PATH, RequestMethod.GET),
 			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
 			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET),
 			new Route(MUNICIPALITIES_PATH + "/by-code/{code}", RequestMethod.GET));
@@ -84,15 +92,21 @@ class MunicipalityScopeTest {
 	@Test
 	void implementedRoutesMatchTheApprovedVersionedOpenApiContract() throws IOException {
 		Set<Route> feature001Routes = contractRoutes(FEATURE_001_CONTRACT);
-		Set<Route> contractRoutes = contractRoutes(FEATURE_002_CONTRACT);
+		Set<Route> feature002Routes = contractRoutes(FEATURE_002_CONTRACT);
+		Set<Route> feature003Routes = contractRoutes(FEATURE_003_CONTRACT);
 
 		assertEquals(FEATURE_001_ROUTES, feature001Routes);
 		assertEquals(FEATURE_001_ROUTES, Set.of(
-				contractRoutes.stream()
+				feature002Routes.stream()
 						.filter(feature001Routes::contains)
 						.toArray(Route[]::new)));
-		assertEquals(FEATURE_002_ROUTES, contractRoutes);
-		assertEquals(contractRoutes, municipalityControllerRoutes());
+		assertEquals(FEATURE_002_ROUTES, feature002Routes);
+		assertEquals(FEATURE_002_ROUTES, Set.of(
+				feature003Routes.stream()
+						.filter(feature002Routes::contains)
+						.toArray(Route[]::new)));
+		assertEquals(FEATURE_003_ROUTES, feature003Routes);
+		assertEquals(feature003Routes, municipalityControllerRoutes());
 	}
 
 	@Test
@@ -101,6 +115,51 @@ class MunicipalityScopeTest {
 			mockMvc.perform(request.header("Authorization", bearer(adminToken())))
 					.andExpect(status().isForbidden())
 					.andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
+		}
+	}
+
+	@Test
+	void historicalFeatureArtifactsRemainByteForByteUnchanged() throws Exception {
+		Map<String, String> approvedChecksums = Map.ofEntries(
+				Map.entry("specs/001-municipality-registration-retrieval/checklists/requirements.md",
+						"a394c04ff197d4f45301f7558921446fd7bbc8bc1ecbb4333d915af4eeb990b8"),
+				Map.entry("specs/001-municipality-registration-retrieval/contracts/openapi.yaml",
+						"4b712080f2d1a54eba03806f7fcf1c094146ebd2af9c25e30f99c8e25b73d445"),
+				Map.entry("specs/001-municipality-registration-retrieval/data-model.md",
+						"d8125e797841ef258abf74307b208d1f5918cbc0b7951167d9386c95d96d107d"),
+				Map.entry("specs/001-municipality-registration-retrieval/plan.md",
+						"c4bf053879270f3d7dffb1d2adcffc9c025654f64cf9d91962e7b16f43cce1e1"),
+				Map.entry("specs/001-municipality-registration-retrieval/quickstart.md",
+						"fae3bc418394f33942b15e7c1b83dcf2c4fe6a1334589248d8f198a5a3be276e"),
+				Map.entry("specs/001-municipality-registration-retrieval/research.md",
+						"2aa4f4b511767b4d2ad96d25ca636fa02081ef0f7609deec3e77fe5ce7cfec17"),
+				Map.entry("specs/001-municipality-registration-retrieval/spec.md",
+						"d1e0089d4e0799809acfd684a1cc1a4d054b4a88e6f84f51c661799768bc429f"),
+				Map.entry("specs/001-municipality-registration-retrieval/tasks.md",
+						"86ae99987cdd0d81ab882c527eb9258514ed43071c4420ea75c78829d2110861"),
+				Map.entry("specs/002-retrieve-municipality-by-code/checklists/requirements.md",
+						"e29317558faf610521362f9a46da09b2accbcfa1a0a0827515958fb7982dd959"),
+				Map.entry("specs/002-retrieve-municipality-by-code/contracts/openapi.yaml",
+						"ee17cc1d4f7c990a3805a5a904b20c1b3a2b3456e8869fa6da129b9b1e3b145a"),
+				Map.entry("specs/002-retrieve-municipality-by-code/data-model.md",
+						"67cd6fb72b0eacbcc428ecc1e3da982aec22bdd0aee5a78962b88ee65ddfc59c"),
+				Map.entry("specs/002-retrieve-municipality-by-code/plan.md",
+						"5f983737e0cf9a4a76fb1f2aad232bd0f819ecb7ea1217bade6c4edc4feb0e88"),
+				Map.entry("specs/002-retrieve-municipality-by-code/quickstart.md",
+						"bf42d9a6492d421708fc8c7078eec33fc8b3c3ad4bc27f011c8e60fbea2e93d8"),
+				Map.entry("specs/002-retrieve-municipality-by-code/research.md",
+						"b28fcee37044d2d33c4abec16e70f515073034a4c92c160ecbd7d4493d5bbcdf"),
+				Map.entry("specs/002-retrieve-municipality-by-code/spec.md",
+						"2e0a7603c118210796328a9e3291f4183af7969d160ea8bfb317283da6624e34"),
+				Map.entry("specs/002-retrieve-municipality-by-code/tasks.md",
+						"d5f413f2c4bfcf6e367ba897c31d5c6946165139f393627745fa5da60ca8dbc2"));
+
+		for (var entry : approvedChecksums.entrySet()) {
+			assertEquals(
+					entry.getValue(),
+					HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+							.digest(Files.readAllBytes(Path.of(entry.getKey())))),
+					entry.getKey());
 		}
 	}
 
@@ -149,8 +208,6 @@ class MunicipalityScopeTest {
 
 	private List<MockHttpServletRequestBuilder> excludedRequests() {
 		return List.of(
-				get(MUNICIPALITIES_PATH),
-				get(MUNICIPALITIES_PATH).param("page", "0").param("size", "20"),
 				put(MUNICIPALITY_ID_PATH).contentType("application/json").content("{}"),
 				patch(MUNICIPALITY_ID_PATH).contentType("application/json").content("{}"),
 				delete(MUNICIPALITY_ID_PATH),

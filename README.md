@@ -8,25 +8,49 @@ The engineering objectives include context engineering, spec-driven development,
 
 ## Implemented API
 
-- Register a municipality with an ADMIN JWT (`POST /api/v1/municipalities`).
-- Retrieve a municipality by UUID with an ADMIN or READER JWT (`GET /api/v1/municipalities/{id}`).
-- Validate and normalize municipality codes, persist with PostgreSQL constraints and Flyway migrations, and return sanitized RFC 9457 errors.
-- Verify RS256 JWTs against an externally configured public key, issuer, and audience. Authorization is stateless and deny-by-default.
+| Operation | Endpoint | Required role |
+| --- | --- | --- |
+| Register a municipality | `POST /api/v1/municipalities` | ADMIN |
+| List municipalities | `GET /api/v1/municipalities` | ADMIN or READER |
+| Retrieve by UUID | `GET /api/v1/municipalities/{id}` | ADMIN or READER |
+| Retrieve by business code | `GET /api/v1/municipalities/by-code/{code}` | ADMIN or READER |
 
-Municipality listing, pagination, update, deletion, user management, and token issuance are not provided.
+Listing uses zero-based `page` and `size` parameters, defaulting to page `0` and
+size `20`; supported sizes are `1` through `100`. Repeated `sort` criteria use
+`field,direction`, where fields are `code` or `name` and directions are `asc` or
+`desc`. The default is code ascending, and code ascending is appended as a
+deterministic tie-breaker when omitted. `codePrefix` and `nameContains` are
+case-insensitive, literal filters combined with AND; blank filters are inactive.
+A valid page at or beyond the filtered result's `totalPages` returns HTTP 200
+with empty `content` and preserved pagination metadata.
+
+Municipality codes are validated and normalized, PostgreSQL constraints and
+Flyway migrations preserve integrity, and errors use sanitized RFC 9457
+responses. RS256 JWT verification uses an externally configured public key,
+issuer, and audience. Authorization is stateless and deny-by-default. Update,
+deletion, user management, and token issuance remain outside the implemented
+scope.
 
 ## Technology and architecture
 
-| Area | Technology |
-|---|---|
-| Language and framework | Java 21, Spring Boot 4.2.0 |
-| Build | Maven Wrapper |
-| Persistence | Spring Data JPA, PostgreSQL, Flyway |
-| Security | Spring Security OAuth2 Resource Server, RS256 JWT |
-| Testing | JUnit Jupiter, Spring MVC/security tests, Testcontainers PostgreSQL |
-| Architecture | Modular monolith, package by feature, layered responsibilities |
+| Area                   | Technology                                                          |
+| ---------------------- | ------------------------------------------------------------------- |
+| Language and framework | Java 21, Spring Boot 4.2.0                                          |
+| Build                  | Maven Wrapper                                                       |
+| Persistence            | Spring Data JPA, PostgreSQL, Flyway                                 |
+| Security               | Spring Security OAuth2 Resource Server, RS256 JWT                   |
+| Testing                | JUnit Jupiter, Spring MVC/security tests, Testcontainers PostgreSQL |
+| Architecture           | Modular monolith, package by feature, layered responsibilities      |
 
-Municipality API, application, domain, and persistence code is grouped under the `municipality` feature. Cross-cutting security and shared API error handling are organized in root-level packages. The approved API contract is [OpenAPI](specs/001-municipality-registration-retrieval/contracts/openapi.yaml).
+Municipality API, application, domain, and persistence code is grouped under
+the `municipality` feature. Cross-cutting security and shared API error handling
+are organized in root-level packages. The latest cumulative contract is the
+[feature 003 OpenAPI document](specs/003-paginated-municipality-listing/contracts/openapi.yaml);
+feature-specific setup and outcomes remain in the
+[feature 001](specs/001-municipality-registration-retrieval/quickstart.md),
+[feature 002](specs/002-retrieve-municipality-by-code/quickstart.md), and
+[feature 003](specs/003-paginated-municipality-listing/quickstart.md)
+quickstarts.
 
 ## Phase A and Phase B
 
@@ -58,6 +82,13 @@ docker run --detach \
   --env POSTGRES_USER="$DATABASE_USERNAME" \
   --env POSTGRES_PASSWORD="$DATABASE_PASSWORD" \
   postgres:17
+```
+
+The `docker run` command creates the container and database for the first time.
+If the named container already exists, start it instead of creating another:
+
+```bash
+docker start city-management-postgres
 ```
 
 Wait for PostgreSQL to accept connections:
@@ -110,7 +141,7 @@ for role in ("ADMIN", "READER"):
         "aud": audience,
         "sub": f"local-{role.lower()}",
         "iat": now,
-        "exp": now + 900,
+        "exp": now + 3600,
         "roles": [role],
     }
     payload = encode(json.dumps(claims, separators=(",", ":")).encode())
@@ -132,20 +163,23 @@ PY
 export SECURITY_JWT_PUBLIC_KEY="$(cat "$JWT_TMP_DIR/public.pem")"
 ```
 
-The generated tokens expire after 15 minutes. Keep this terminal environment for application startup. The directory path is printed so it can also be assigned to `JWT_TMP_DIR` in a separate terminal for the HTTP examples.
+The generated tokens expire after 60 minutes (3,600 seconds), matching the
+`exp` value in the local generation script above. Keep this terminal
+environment for application startup. The directory path is printed so it can
+also be assigned to `JWT_TMP_DIR` in a separate terminal for the HTTP examples.
 
 ### Application configuration and startup
 
 The application reads these environment variables (the PostgreSQL URL and username have the defaults shown):
 
-| Environment variable | Purpose |
-|---|---|
-| `DATABASE_URL` | PostgreSQL JDBC URL; default `jdbc:postgresql://localhost:5432/city_management` |
-| `DATABASE_USERNAME` | PostgreSQL username; default `city_management` |
-| `DATABASE_PASSWORD` | PostgreSQL password; set it to the local container password |
-| `SECURITY_JWT_PUBLIC_KEY` | PEM-encoded RSA public key matching the local signing key |
-| `SECURITY_JWT_ISSUER` | Expected JWT `iss` claim |
-| `SECURITY_JWT_AUDIENCE` | Expected JWT `aud` claim |
+| Environment variable      | Purpose                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | PostgreSQL JDBC URL; default `jdbc:postgresql://localhost:5432/city_management` |
+| `DATABASE_USERNAME`       | PostgreSQL username; default `city_management`                                  |
+| `DATABASE_PASSWORD`       | PostgreSQL password; set it to the local container password                     |
+| `SECURITY_JWT_PUBLIC_KEY` | PEM-encoded RSA public key matching the local signing key                       |
+| `SECURITY_JWT_ISSUER`     | Expected JWT `iss` claim                                                        |
+| `SECURITY_JWT_AUDIENCE`   | Expected JWT `aud` claim                                                        |
 
 In the terminal where the key pair was generated, set the database URL and start the application:
 
@@ -181,6 +215,64 @@ curl -i \
 
 Expected: `200 OK` with the same `id`, `code`, and `name`. See the [quickstart](specs/001-municipality-registration-retrieval/quickstart.md) for additional API/security outcomes.
 
+Retrieve the same municipality by its normalized business code with either
+authorized role:
+
+```bash
+curl -i \
+  "http://localhost:8080/api/v1/municipalities/by-code/ab1234" \
+  -H "Authorization: Bearer $(cat "$JWT_TMP_DIR/reader.jwt")"
+```
+
+Combine pagination, ordered sorting, and both literal filters:
+
+```bash
+curl -i \
+  -H "Authorization: Bearer $(cat "$JWT_TMP_DIR/reader.jwt")" \
+  "http://localhost:8080/api/v1/municipalities?page=1&size=5&sort=name,desc&sort=code,asc&codePrefix=ab&nameContains=marie"
+```
+
+### Optional Bruno client
+
+Bruno is an optional local HTTP client, not a project or runtime dependency.
+Import the feature 003 OpenAPI contract into Bruno, set `baseUrl` to
+`http://localhost:8080`, and define secret collection or environment variables
+for the generated `ADMIN` and `READER` tokens, for example `adminToken` and
+`readerToken`. Use them in requests as `Bearer {{adminToken}}` or
+`Bearer {{readerToken}}`; never commit token-bearing Bruno environments. Bruno
+4.4.0 was used for the recorded human acceptance testing, but any compatible
+client may be used.
+
+### Development seed script
+
+The standalone `scripts/seed-municipalities.sql` script is not a Flyway
+migration and does not run during application startup. Run it explicitly only
+against an appropriate non-production PostgreSQL database. It requires
+`psql` and a connection configured through PostgreSQL variables such as
+`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, and `PGDATABASE`; the application's
+JDBC `DATABASE_URL` is not a `psql` connection string.
+
+```bash
+psql \
+  -v ON_ERROR_STOP=1 \
+  -v seed_count=100 \
+  -f scripts/seed-municipalities.sql
+```
+Or `docker` :
+```bash
+docker exec -i city-management-postgres \
+  psql -U city_management -d city_management \
+  -v ON_ERROR_STOP=1 \
+  -v seed_count=100 \
+  -f /dev/stdin < scripts/seed-municipalities.sql
+```
+
+`seed_count` is the requested minimum number of eligible deterministic
+fictional municipalities, from `0` through `100000000`. Re-running the same or a
+smaller count is idempotent: matching seed records are retained, existing
+unrelated rows and collisions are not deleted or overwritten, and the script
+does not report success if its finite candidate namespace is exhausted.
+
 ### Automated tests
 
 Run the automated suite from the repository root:
@@ -190,10 +282,23 @@ Run the automated suite from the repository root:
 ```
 
 Docker must be available for PostgreSQL Testcontainers integration tests.
+The cumulative [feature 003 verification record](specs/003-paginated-municipality-listing/verification.md)
+captures the 148-test automated run and nine human-executed Bruno acceptance
+scenarios.
 
 ### Cleanup
 
-Stop the foreground application with Ctrl+C. Remove the local PostgreSQL container and the temporary private key, public key, and tokens:
+Stop the foreground application with Ctrl+C. Stop PostgreSQL without deleting
+its container or stored database data:
+
+```bash
+docker stop city-management-postgres
+```
+
+Destructive cleanup is separate. The following removes the PostgreSQL container;
+because the example creates no persistent volume, this also discards the
+database data stored in that container. Remove the temporary credentials only
+after they are no longer needed:
 
 ```bash
 docker rm --force city-management-postgres

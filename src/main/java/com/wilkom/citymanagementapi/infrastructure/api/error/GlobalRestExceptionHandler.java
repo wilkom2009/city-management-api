@@ -1,6 +1,7 @@
 package com.wilkom.citymanagementapi.infrastructure.api.error;
 
 import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityListingQueryException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityCodeConflictException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import java.util.LinkedHashMap;
@@ -60,6 +61,13 @@ public class GlobalRestExceptionHandler {
 		return ApiProblemDetailFactory.create(HttpStatus.BAD_REQUEST,
 				ApiErrorCode.INVALID_MUNICIPALITY_CODE,
 				"The municipality code must contain 6-10 ASCII letters or digits.");
+	}
+
+	@ExceptionHandler(InvalidMunicipalityListingQueryException.class)
+	ProblemDetail handleInvalidMunicipalityListing(
+			InvalidMunicipalityListingQueryException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.BAD_REQUEST, ApiErrorCode.INVALID_REQUEST,
+				"The municipality listing query is invalid.");
 	}
 
 	@ExceptionHandler(MunicipalityCodeConflictException.class)

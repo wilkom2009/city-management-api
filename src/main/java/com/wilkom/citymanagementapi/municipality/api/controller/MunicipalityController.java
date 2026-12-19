@@ -1,21 +1,26 @@
 package com.wilkom.citymanagementapi.municipality.api.controller;
 
 import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityRegistrationCommand;
+import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityListingQuery;
 import com.wilkom.citymanagementapi.municipality.application.result.MunicipalityRegistrationResult;
 import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRetrievalService;
 import com.wilkom.citymanagementapi.municipality.application.service.MunicipalityRegistrationService;
 import com.wilkom.citymanagementapi.municipality.api.request.MunicipalityRegistrationRequest;
+import com.wilkom.citymanagementapi.municipality.api.request.MunicipalityListingRequest;
+import com.wilkom.citymanagementapi.municipality.api.response.MunicipalityPageResponse;
 import com.wilkom.citymanagementapi.municipality.api.response.MunicipalityResponse;
 import com.wilkom.citymanagementapi.municipality.domain.Municipality;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -38,6 +43,20 @@ public class MunicipalityController {
 				.buildAndExpand(result.id())
 				.toUri();
 		return ResponseEntity.created(location).body(response);
+	}
+
+	@GetMapping
+	public ResponseEntity<MunicipalityPageResponse> list(
+			@RequestParam MultiValueMap<String, String> parameters) {
+		MunicipalityListingQuery query = MunicipalityListingRequest.from(parameters).toQuery();
+		var result = retrievalService.list(query);
+		MunicipalityPageResponse response = new MunicipalityPageResponse(
+				result.getContent().stream().map(this::toResponse).toList(),
+				result.getNumber(),
+				result.getSize(),
+				result.getTotalElements(),
+				result.getTotalPages());
+		return ResponseEntity.ok(response);
 	}
 
 	@GetMapping("/{id}")

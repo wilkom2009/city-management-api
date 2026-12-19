@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityListingQueryException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityCodeConflictException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import jakarta.validation.Valid;
@@ -165,6 +166,17 @@ class GlobalRestExceptionHandlerTest {
 	}
 
 	@Test
+	void invalidMunicipalityListingUsesSanitizedRequestCode() throws Exception {
+		mockMvc.perform(get("/test/municipality-listing/SENSITIVE-RAW-PAGE"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"))
+				.andExpect(jsonPath("$.detail").value("The municipality listing query is invalid."))
+				.andExpect(content().string(not(containsString("SENSITIVE-RAW-PAGE"))));
+	}
+
+	@Test
 	void unsupportedHttpMethodRetainsFrameworkStatus() throws Exception {
 		mockMvc.perform(get("/test/conflict"))
 				.andExpect(status().isMethodNotAllowed())
@@ -222,6 +234,11 @@ class GlobalRestExceptionHandlerTest {
 		@GetMapping("/test/municipality-code/{code}")
 		void municipalityCode(@PathVariable String code) {
 			throw new InvalidMunicipalityCodeException();
+		}
+
+		@GetMapping("/test/municipality-listing/{rawPage}")
+		void municipalityListing(@PathVariable String rawPage) {
+			throw new InvalidMunicipalityListingQueryException();
 		}
 	}
 

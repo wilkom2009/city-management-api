@@ -92,6 +92,8 @@ public class SecurityConfiguration {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers(HttpMethod.POST, "/api/v1/municipalities").hasRole("ADMIN")
+						.requestMatchers(HttpMethod.GET, "/api/v1/municipalities")
+						.hasAnyRole("ADMIN", "READER")
 						.requestMatchers(HttpMethod.GET, "/api/v1/municipalities/by-code/*")
 						.hasAnyRole("ADMIN", "READER")
 						.requestMatchers(HttpMethod.GET, "/api/v1/municipalities/*")
