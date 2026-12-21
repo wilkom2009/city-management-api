@@ -5,6 +5,11 @@ description: >
   software system before specification or implementation.
   Identify ambiguities, inconsistencies, technical feasibility,
   impacts and decisions requiring human approval.
+metadata:
+  author: "Wilson Koffi KOMLAN"
+  version: "1.0.0"
+  created: "2026-12-21"
+  license: "MIT"
 ---
 
 ## Objective

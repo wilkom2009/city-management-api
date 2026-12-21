@@ -4,6 +4,11 @@ description: >
   Analyze AI assistant execution metrics including tokens,
   credits, duration and outcomes. Use when reviewing AI
   consumption, execution costs or productivity.
+metadata:
+  author: "Wilson Koffi KOMLAN"
+  version: "1.0.0"
+  created: "2026-12-21"
+  license: "MIT"
 ---
 
 
