@@ -76,6 +76,17 @@ Do not classify every open question as blocking by default.
 - Architectural decisions: Architect or Technical Lead.
 - Security and compliance: designated responsible authority.
 
+### Decision Management
+
+- Assign a stable identifier to each ambiguity.
+- Preserve existing decision identifiers across iterations.
+- Record human decisions without altering their meaning.
+- Never mark an AI recommendation as APPROVED.
+- Require explicit human approval for each decision.
+- Report conflicts with previously approved decisions.
+- Never silently override an approved decision.
+- Reference decision identifiers in the readiness assessment.
+
 ### Readiness
 
 Evaluate readiness for specification separately from
@@ -97,3 +108,19 @@ Do not persist the report unless separately authorized.
 - Use "Not available" when evidence is missing.
 - Preserve classification values regardless of output language.
 - Verify report completeness before returning the assessment.
+
+### Template enforcement
+
+- Always re-read the assessment template from the
+  workspace before generating or updating a report.
+- Never rely on a previously loaded template or
+  an earlier conversational response.
+- Preserve all mandatory columns, their order,
+  and allowed status values.
+- Preserve original clarification questions and IDs.
+- Record human decisions exclusively in the
+  dedicated Decision column of section 4.
+- Verify consistency between sections 4 and 8
+  before returning the report.
+- For partial updates, return only the requested
+  sections while preserving their complete structure.

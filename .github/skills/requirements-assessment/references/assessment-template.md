@@ -25,8 +25,15 @@ AMBIGUOUS, UNVERIFIED.
 
 ## 4. Ambiguities & Missing Requirements
 
-| ID  | Issue | Clarification needed | Owner | Blocking stage |
-| --- | ----- | -------------------- | ----- | -------------- |
+| ID  | Issue | Clarification needed | Owner | Blocking stage | Decision | Status |
+| --- | ----- | -------------------- | ----- | -------------- | -------- | ------ |
+
+Decision status:
+
+- PENDING: awaiting human decision.
+- PROPOSED: recommendation awaiting approval.
+- APPROVED: explicitly validated by the responsible authority.
+- REJECTED: explicitly rejected by the responsible authority.
 
 Blocking stage:
 
