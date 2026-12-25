@@ -313,6 +313,14 @@ unset DATABASE_URL DATABASE_USERNAME DATABASE_PASSWORD JWT_TMP_DIR SERVER_ADDRES
 
 Feature work follows the repository's Spec Kit workflow: specify requirements, clarify unresolved decisions, plan the technical approach, decompose approved work into tasks, analyze artifacts for consistency, and implement only approved tasks. Specifications, plans, task dependencies, the project constitution, and human approval gates guide changes. This process carries forward the learning branch's emphasis on traceability and controlled evolution while using an established spec-driven workflow.
 
+### AI-Assisted Development Setup
+
+This project integrates reusable enterprise conventions
+and automated structural compliance checks for GitHub Spec Kit.
+
+See the [AI-Assisted Development Setup](docs/ai-development-setup.md)
+for prerequisites, installation, usage and maintenance.
+
 ## Lessons and limitations
 
 The experiment emphasizes that persistent context and acceptance criteria reduce ambiguity; explicit dependencies and approval gates improve execution control; and AI-generated tests and reviews require independent verification. Prompt-based guardrails complement, but do not replace, technical security controls.

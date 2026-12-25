@@ -38,3 +38,12 @@ build/
 
 # macOS
 .DS_Store
+
+### Spec Kit - Installed dependencies ###
+/.specify/extensions/
+/.specify/presets/
+/.specify/extensions.yml
+
+### Spec Kit - Generated Copilot skills ###
+/.github/skills/speckit-enterprise-audit-check/
+/.github/skills/speckit-tasks/
