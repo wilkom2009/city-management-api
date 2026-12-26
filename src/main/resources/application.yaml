@@ -16,3 +16,9 @@ security:
     public-key: ${SECURITY_JWT_PUBLIC_KEY}
     issuer: ${SECURITY_JWT_ISSUER}
     audience: ${SECURITY_JWT_AUDIENCE}
+municipality:
+  deletion:
+    dependency-simulator:
+      enabled: false
+      default-outcome: UNREFERENCED
+      outcomes: {}

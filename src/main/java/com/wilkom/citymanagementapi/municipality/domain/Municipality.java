@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-public record Municipality(UUID id, String code, String name) {
+public record Municipality(UUID id, String code, String name, Long version) {
 
 	private static final Pattern CODE_PATTERN = Pattern.compile("[A-Za-z0-9]{6,10}");
 
@@ -25,6 +25,10 @@ public record Municipality(UUID id, String code, String name) {
 					"Municipality name must contain 2-150 letters, spaces, apostrophes, or hyphens");
 		}
 		name = name.strip();
+	}
+
+	public Municipality(UUID id, String code, String name) {
+		this(id, code, name, null);
 	}
 
 	public static boolean isValidCode(String code) {
@@ -51,6 +55,11 @@ public record Municipality(UUID id, String code, String name) {
 
 	public static Municipality create(UUID id, String code, String name) {
 		return new Municipality(id, code, name);
+	}
+
+	public static Municipality fromPersisted(
+			UUID id, String code, String name, Long version) {
+		return new Municipality(id, code, name, version);
 	}
 
 	private static boolean isAllowedNameCodePoint(int codePoint) {

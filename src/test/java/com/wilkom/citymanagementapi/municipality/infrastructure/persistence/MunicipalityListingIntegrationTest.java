@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.wilkom.citymanagementapi.municipality.domain.Municipality;
 import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityListingQuery;
 import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityListingQuery.SortCriterion;
 import com.wilkom.citymanagementapi.municipality.api.request.MunicipalityListingRequest;
@@ -113,13 +114,13 @@ class MunicipalityListingIntegrationTest {
 
 		assertEquals(List.of("ALPHA4", "ALPHA3", "ALPHA2", "ALPHA1"),
 				nameAscending.getContent().stream().map(
-						com.wilkom.citymanagementapi.municipality.domain.Municipality::code).toList());
+						Municipality::code).toList());
 		assertEquals(List.of("ALPHA1", "ALPHA2", "ALPHA3", "ALPHA4"),
 				nameDescending.getContent().stream().map(
-						com.wilkom.citymanagementapi.municipality.domain.Municipality::code).toList());
+						Municipality::code).toList());
 		assertEquals(List.of("ALPHA4", "ALPHA3", "ALPHA2", "ALPHA1"),
 				codeDescending.getContent().stream().map(
-						com.wilkom.citymanagementapi.municipality.domain.Municipality::code).toList());
+						Municipality::code).toList());
 	}
 
 	@Test
@@ -147,10 +148,10 @@ class MunicipalityListingIntegrationTest {
 				"river"));
 
 		assertEquals(List.of("ALPHA1"), result.getContent().stream()
-				.map(com.wilkom.citymanagementapi.municipality.domain.Municipality::code)
+				.map(Municipality::code)
 				.toList());
 		assertEquals(List.of("ALPHA2"), nextPage.getContent().stream()
-				.map(com.wilkom.citymanagementapi.municipality.domain.Municipality::code)
+				.map(Municipality::code)
 				.toList());
 		assertEquals(2, result.getTotalElements());
 		assertEquals(2, result.getTotalPages());

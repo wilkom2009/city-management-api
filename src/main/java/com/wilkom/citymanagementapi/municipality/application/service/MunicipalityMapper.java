@@ -15,7 +15,8 @@ public class MunicipalityMapper {
 	}
 
 	public Municipality toDomain(MunicipalityEntity entity) {
-		return Municipality.create(entity.getId(), entity.getCode(), entity.getName());
+		return Municipality.fromPersisted(
+				entity.getId(), entity.getCode(), entity.getName(), entity.getVersion());
 	}
 
 	public MunicipalityEntity toEntity(Municipality municipality) {

@@ -1,0 +1,9 @@
+municipality:
+  deletion:
+    dependency-simulator:
+      enabled: true
+      default-outcome: UNREFERENCED
+      outcomes:
+        AB1234: UNREFERENCED
+        CD5678: REFERENCED
+        EF9012: UNAVAILABLE

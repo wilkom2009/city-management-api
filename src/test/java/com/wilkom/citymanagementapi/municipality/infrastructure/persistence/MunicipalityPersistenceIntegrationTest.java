@@ -1,10 +1,13 @@
 package com.wilkom.citymanagementapi.municipality.infrastructure.persistence;
 
+import com.wilkom.citymanagementapi.municipality.domain.MunicipalityEtag;
 import com.wilkom.citymanagementapi.security.SecurityTestSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -39,6 +44,9 @@ class MunicipalityPersistenceIntegrationTest {
 
 	@Autowired
 	MunicipalityRepository municipalityRepository;
+
+	@Autowired
+	EntityManager entityManager;
 
 	@Test
 	void persistsUuidNormalizedCodeAndNameAndRejectsDuplicateCode() {
@@ -69,6 +77,54 @@ class MunicipalityPersistenceIntegrationTest {
 		assertEquals(id, persisted.getId());
 		assertEquals("ZXCV12", persisted.getCode());
 		assertEquals("Sainte-Marie", persisted.getName());
+		assertEquals(0L, persisted.getVersion());
+	}
+
+	@Test
+	void flywayAddsAnInitializedNonNullVersionColumn() {
+		UUID id = UUID.randomUUID();
+		jdbcTemplate.update(
+				"insert into municipality (id, code, name) values (?, ?, ?)",
+				id, uniqueCode(), "Sainte-Marie");
+
+		Long version = jdbcTemplate.queryForObject(
+				"select version from municipality where id = ?", Long.class, id);
+		Boolean nullable = jdbcTemplate.queryForObject("""
+				select is_nullable = 'YES'
+				from information_schema.columns
+				where table_schema = 'public'
+				  and table_name = 'municipality'
+				  and column_name = 'version'
+				""", Boolean.class);
+
+		assertEquals(0L, version);
+		assertEquals(Boolean.FALSE, nullable);
+	}
+
+	@Test
+	@Transactional
+	void incrementsJpaVersionAndChangesEtagForEveryRepresentationRevision() {
+		UUID id = UUID.randomUUID();
+		MunicipalityEntity municipality =
+				new MunicipalityEntity(id, uniqueCode(), "Original Name");
+		municipalityRepository.saveAndFlush(municipality);
+		entityManager.clear();
+
+		MunicipalityEntity persisted = reload(id, "Original Name", 0L);
+		String originalEtag = etag(persisted);
+
+		persisted = modifyName(id, "First Revision", 1L);
+		String firstEtag = etag(persisted);
+		assertNotEquals(originalEtag, firstEtag);
+
+		persisted = modifyName(id, "Second Revision", 2L);
+		String secondEtag = etag(persisted);
+		assertNotEquals(firstEtag, secondEtag);
+
+		persisted = modifyName(id, "Original Name", 3L);
+		String restoredNameEtag = etag(persisted);
+		assertNotEquals(secondEtag, restoredNameEtag);
+		assertNotEquals(originalEtag, restoredNameEtag);
 	}
 
 	@Test
@@ -115,6 +171,26 @@ class MunicipalityPersistenceIntegrationTest {
 
 	private String uniqueCode() {
 		return UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+	}
+
+	private MunicipalityEntity modifyName(UUID id, String name, long expectedVersion) {
+		MunicipalityEntity managed = municipalityRepository.findById(id).orElseThrow();
+		ReflectionTestUtils.setField(managed, "name", name);
+		entityManager.flush();
+		entityManager.clear();
+		return reload(id, name, expectedVersion);
+	}
+
+	private MunicipalityEntity reload(UUID id, String expectedName, long expectedVersion) {
+		MunicipalityEntity persisted = municipalityRepository.findById(id).orElseThrow();
+		assertEquals(expectedName, persisted.getName());
+		assertEquals(expectedVersion, persisted.getVersion());
+		return persisted;
+	}
+
+	private String etag(MunicipalityEntity municipality) {
+		return new MunicipalityEtag(
+				municipality.getId(), municipality.getVersion()).value();
 	}
 
 	private <T extends Throwable> T findCause(Throwable exception, Class<T> causeType) {

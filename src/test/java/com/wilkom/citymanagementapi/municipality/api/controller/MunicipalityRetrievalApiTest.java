@@ -6,7 +6,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,6 +31,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -77,28 +80,61 @@ class MunicipalityRetrievalApiTest {
 
 	@Test
 	void retrievesTheSameMunicipalityByCodeForAdminAndReader() throws Exception {
-		String uuidResponse = municipalityResponseByUuid("ADMIN");
+		var uuidResult = municipalityResultByUuid("ADMIN");
+		var adminResult = municipalityResultByCode("ADMIN", "ab1234");
+		var readerResult = municipalityResultByCode("READER", "ab1234");
 
-		assertEquals(uuidResponse, municipalityResponseByCode("ADMIN", "ab1234"));
-		assertEquals(uuidResponse, municipalityResponseByCode("READER", "ab1234"));
+		assertEquals(uuidResult.responseBody(), adminResult.responseBody());
+		assertEquals(uuidResult.responseBody(), readerResult.responseBody());
+		assertEquals(uuidResult.etag(), adminResult.etag());
+		assertEquals(uuidResult.etag(), readerResult.etag());
 		verify(retrievalService, times(2)).retrieveByCode("ab1234");
 	}
 
 	@Test
 	void retrievesByCodeWithEncodedSurroundingWhitespace() throws Exception {
-		String uuidResponse = municipalityResponseByUuid("READER");
+		var uuidResult = municipalityResultByUuid("READER");
 
-		String codeResponse = mockMvc.perform(get(URI.create(
+		var codeResult = mockMvc.perform(get(URI.create(
 				"/api/v1/municipalities/by-code/%20ab1234%20"))
 				.header("Authorization", bearer(roleToken("READER"))))
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-				.andReturn()
-				.getResponse()
-				.getContentAsString();
+				.andReturn();
 
-		assertEquals(uuidResponse, codeResponse);
+		assertEquals(uuidResult.responseBody(),
+				codeResult.getResponse().getContentAsString());
+		assertEquals(uuidResult.etag(), codeResult.getResponse().getHeader("ETag"));
 		verify(retrievalService).retrieveByCode(" ab1234 ");
+	}
+
+	@Test
+	void exposesAnIdenticalQuotedStrongEtagOnlyOnIndividualRetrieval() throws Exception {
+		String expectedEtag = "\"123e4567-e89b-12d3-a456-426614174000:0\"";
+
+		mockMvc.perform(get("/api/v1/municipalities/{id}", MUNICIPALITY_ID)
+				.header("Authorization", bearer(roleToken("ADMIN"))))
+				.andExpect(status().isOk())
+				.andExpect(header().string("ETag", expectedEtag));
+		mockMvc.perform(get("/api/v1/municipalities/by-code/{code}", "AB1234")
+				.header("Authorization", bearer(roleToken("READER"))))
+				.andExpect(status().isOk())
+				.andExpect(header().string("ETag", expectedEtag));
+
+		mockMvc.perform(post("/api/v1/municipalities")
+				.header("Authorization", bearer(roleToken("ADMIN")))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"code":"CD5678","name":"Port-Royal"}
+						"""))
+				.andExpect(status().isCreated())
+				.andExpect(header().doesNotExist("ETag"));
+		mockMvc.perform(get("/api/v1/municipalities")
+				.header("Authorization", bearer(roleToken("READER"))))
+				.andExpect(status().isOk())
+				.andExpect(header().doesNotExist("ETag"))
+				.andExpect(jsonPath("$.content[0].version").doesNotExist())
+				.andExpect(jsonPath("$.content[1].version").doesNotExist());
 	}
 
 	@Test
@@ -185,22 +221,26 @@ class MunicipalityRetrievalApiTest {
 				.andExpect(jsonPath("$.name").value("Sainte-Marie"));
 	}
 
-	private String municipalityResponseByUuid(String role) throws Exception {
-		return mockMvc.perform(get("/api/v1/municipalities/{id}", MUNICIPALITY_ID)
+	private MunicipalityResult municipalityResultByUuid(String role) throws Exception {
+		var result = mockMvc.perform(get("/api/v1/municipalities/{id}", MUNICIPALITY_ID)
 				.header("Authorization", bearer(roleToken(role))))
 				.andExpect(status().isOk())
-				.andReturn()
-				.getResponse()
-				.getContentAsString();
+				.andReturn();
+		return municipalityResult(result);
 	}
 
-	private String municipalityResponseByCode(String role, String code) throws Exception {
-		return mockMvc.perform(get("/api/v1/municipalities/by-code/{code}", code)
+	private MunicipalityResult municipalityResultByCode(String role, String code) throws Exception {
+		var result = mockMvc.perform(get("/api/v1/municipalities/by-code/{code}", code)
 				.header("Authorization", bearer(roleToken(role))))
 				.andExpect(status().isOk())
-				.andReturn()
-				.getResponse()
-				.getContentAsString();
+				.andReturn();
+		return municipalityResult(result);
+	}
+
+	private MunicipalityResult municipalityResult(MvcResult result) throws Exception {
+		return new MunicipalityResult(
+				result.getResponse().getContentAsString(),
+				result.getResponse().getHeader("ETag"));
 	}
 
 	private String roleToken(String role) {
@@ -210,5 +250,8 @@ class MunicipalityRetrievalApiTest {
 
 	private String bearer(String token) {
 		return "Bearer " + token;
+	}
+
+	private record MunicipalityResult(String responseBody, String etag) {
 	}
 }

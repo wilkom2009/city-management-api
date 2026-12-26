@@ -16,8 +16,8 @@ description: "Implementation tasks for physical, version-guarded municipality de
 
 **Purpose**: Establish deterministic local/test configuration without enabling deletion dependency simulation in unconfigured production.
 
-- [ ] T001 Add disabled-by-default municipality deletion simulator configuration binding placeholders, with no production business-code outcomes, to `src/main/resources/application.yaml` (DEL-014)
-- [ ] T002 Create explicit local/test municipality dependency outcomes for unreferenced, referenced, and unavailable cases in `src/test/resources/application-test.yaml` without hardcoding those codes in production logic (DEL-014)
+- [X] T001 Add disabled-by-default municipality deletion simulator configuration binding placeholders, with no production business-code outcomes, to `src/main/resources/application.yaml` (DEL-014)
+- [X] T002 Create explicit local/test municipality dependency outcomes for unreferenced, referenced, and unavailable cases in `src/test/resources/application-test.yaml` without hardcoding those codes in production logic (DEL-014)
 
 ---
 
@@ -29,21 +29,21 @@ description: "Implementation tasks for physical, version-guarded municipality de
 
 ### Tests for the Foundation
 
-- [ ] T003 [P] Add deterministic strong ETag unit tests for UUID plus `Long` version, quoted format, version changes, and UUID distinction in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtagTest.java` (DEL-016)
-- [ ] T004 [P] Extend ETag, unchanged-body, and route-scope assertions for UUID/code retrieval, POST, and listing in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` (FR-005, FR-019, DEL-011)
-- [ ] T005 [P] Extend shared Problem Details tests for the approved deletion error-code values and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java` (DEL-012)
-- [ ] T006 [P] Add Flyway PostgreSQL assertions for a non-null initialized `municipality.version` column in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java` (DEL-016)
-- [ ] T007 Run `./mvnw -Dtest=MunicipalityEtagTest,MunicipalityRetrievalApiTest,GlobalRestExceptionHandlerTest,MunicipalityPersistenceIntegrationTest test` for `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtagTest.java` and the listed foundation tests, and record that the failures are for missing version/ETag/error behavior rather than unrelated setup errors
+- [X] T003 [P] Add deterministic strong ETag unit tests for UUID plus `Long` version, quoted format, version changes, and UUID distinction in `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtagTest.java` (DEL-016)
+- [X] T004 [P] Extend ETag, unchanged-body, and route-scope assertions for UUID/code retrieval, POST, and listing in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityRetrievalApiTest.java` (FR-005, FR-019, DEL-011)
+- [X] T005 [P] Extend shared Problem Details tests for the approved deletion error-code values and sanitized 500 responses in `src/test/java/com/wilkom/citymanagementapi/infrastructure/api/error/GlobalRestExceptionHandlerTest.java` (DEL-012)
+- [X] T006 [P] Add Flyway PostgreSQL assertions for a non-null initialized `municipality.version` column in `src/test/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityPersistenceIntegrationTest.java` (DEL-016)
+- [X] T007 Run `./mvnw -Dtest=MunicipalityEtagTest,MunicipalityRetrievalApiTest,GlobalRestExceptionHandlerTest,MunicipalityPersistenceIntegrationTest test` for `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtagTest.java` and the listed foundation tests, and record that the failures are for missing version/ETag/error behavior rather than unrelated setup errors
 
 ### Implementation for the Foundation
 
-- [ ] T008 Create the forward-applicable Flyway version migration that adds and initializes non-null `bigint version` for existing municipality rows in `src/main/resources/db/migration/V2__add_municipality_version.sql` (DEL-016)
-- [ ] T009 Add the controlled JPA `@Version Long version` state and expose it through a read-only getter in `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityEntity.java`
-- [ ] T010 Create an immutable `MunicipalityEtag` domain record that enforces non-null UUID/`Long` version and formats the approved quoted opaque strong validator in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtag.java` (DEL-016)
-- [ ] T011 Carry persisted version through municipality mapping/retrieval without changing the `{id, code, name}` JSON schema in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityMapper.java` and `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java`
-- [ ] T012 Add identical ETag headers to individual UUID and code retrieval responses while leaving POST and paginated listing responses unchanged in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java` (FR-005, DEL-011)
-- [ ] T013 Add `INVALID_DELETION_REASON`, `INVALID_IF_MATCH`, `MUNICIPALITY_IN_USE`, `MUNICIPALITY_VERSION_MISMATCH`, `PRECONDITION_REQUIRED`, and `DEPENDENCY_CHECK_UNAVAILABLE` to `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java` (DEL-012)
-- [ ] T014 Run `./mvnw -Dtest=MunicipalityEtagTest,MunicipalityRetrievalApiTest,GlobalRestExceptionHandlerTest,MunicipalityPersistenceIntegrationTest test` for `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtagTest.java` and the related foundation test files, fix only foundation defects, and retain the passing evidence
+- [X] T008 Create the forward-applicable Flyway version migration that adds and initializes non-null `bigint version` for existing municipality rows in `src/main/resources/db/migration/V2__add_municipality_version.sql` (DEL-016)
+- [X] T009 Add the controlled JPA `@Version Long version` state and expose it through a read-only getter in `src/main/java/com/wilkom/citymanagementapi/municipality/infrastructure/persistence/MunicipalityEntity.java`
+- [X] T010 Create an immutable `MunicipalityEtag` domain record that enforces non-null UUID/`Long` version and formats the approved quoted opaque strong validator in `src/main/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtag.java` (DEL-016)
+- [X] T011 Carry persisted version through municipality mapping/retrieval without changing the `{id, code, name}` JSON schema in `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityMapper.java` and `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityRetrievalService.java`
+- [X] T012 Add identical ETag headers to individual UUID and code retrieval responses while leaving POST and paginated listing responses unchanged in `src/main/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityController.java` (FR-005, DEL-011)
+- [X] T013 Add `INVALID_DELETION_REASON`, `INVALID_IF_MATCH`, `MUNICIPALITY_IN_USE`, `MUNICIPALITY_VERSION_MISMATCH`, `PRECONDITION_REQUIRED`, and `DEPENDENCY_CHECK_UNAVAILABLE` to `src/main/java/com/wilkom/citymanagementapi/infrastructure/api/error/ApiErrorCode.java` (DEL-012)
+- [X] T014 Run `./mvnw -Dtest=MunicipalityEtagTest,MunicipalityRetrievalApiTest,GlobalRestExceptionHandlerTest,MunicipalityPersistenceIntegrationTest test` for `src/test/java/com/wilkom/citymanagementapi/municipality/domain/MunicipalityEtagTest.java` and the related foundation test files, fix only foundation defects, and retain the passing evidence
 
 **Checkpoint**: Both individual retrieval routes expose one identical strong ETag per persisted UUID/version, all existing response bodies remain compatible, and Flyway versioning is established.
 

@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.UUID;
 import lombok.Getter;
 
@@ -21,6 +22,10 @@ public class MunicipalityEntity {
 
 	@Column(name = "name", length = 150, nullable = false)
 	private String name;
+
+	@Version
+	@Column(name = "version", nullable = false)
+	private Long version;
 
 	protected MunicipalityEntity() {
 	}

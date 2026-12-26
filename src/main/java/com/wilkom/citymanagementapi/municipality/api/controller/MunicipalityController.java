@@ -10,6 +10,7 @@ import com.wilkom.citymanagementapi.municipality.api.request.MunicipalityListing
 import com.wilkom.citymanagementapi.municipality.api.response.MunicipalityPageResponse;
 import com.wilkom.citymanagementapi.municipality.api.response.MunicipalityResponse;
 import com.wilkom.citymanagementapi.municipality.domain.Municipality;
+import com.wilkom.citymanagementapi.municipality.domain.MunicipalityEtag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -62,13 +63,17 @@ public class MunicipalityController {
 	@GetMapping("/{id}")
 	public ResponseEntity<MunicipalityResponse> retrieve(@PathVariable UUID id) {
 		Municipality municipality = retrievalService.retrieve(id);
-		return ResponseEntity.ok(toResponse(municipality));
+		return ResponseEntity.ok()
+				.eTag(new MunicipalityEtag(municipality.id(), municipality.version()).value())
+				.body(toResponse(municipality));
 	}
 
 	@GetMapping("/by-code/{code}")
 	public ResponseEntity<MunicipalityResponse> retrieveByCode(@PathVariable String code) {
 		Municipality municipality = retrievalService.retrieveByCode(code);
-		return ResponseEntity.ok(toResponse(municipality));
+		return ResponseEntity.ok()
+				.eTag(new MunicipalityEtag(municipality.id(), municipality.version()).value())
+				.body(toResponse(municipality));
 	}
 
 	private MunicipalityResponse toResponse(Municipality municipality) {

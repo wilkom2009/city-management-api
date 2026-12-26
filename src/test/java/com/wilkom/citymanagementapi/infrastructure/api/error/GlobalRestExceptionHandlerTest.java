@@ -177,6 +177,23 @@ class GlobalRestExceptionHandlerTest {
 	}
 
 	@Test
+	void deletionProblemDetailsUseEveryApprovedErrorCode() throws Exception {
+		for (ApiErrorCode code : new ApiErrorCode[] {
+				ApiErrorCode.INVALID_DELETION_REASON,
+				ApiErrorCode.INVALID_IF_MATCH,
+				ApiErrorCode.MUNICIPALITY_IN_USE,
+				ApiErrorCode.MUNICIPALITY_VERSION_MISMATCH,
+				ApiErrorCode.PRECONDITION_REQUIRED,
+				ApiErrorCode.DEPENDENCY_CHECK_UNAVAILABLE
+		}) {
+			mockMvc.perform(get("/test/problem/{errorCode}", code.name()))
+					.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+					.andExpect(jsonPath("$.errorCode").value(code.name()))
+					.andExpect(jsonPath("$.detail").value("Deletion request was rejected."));
+		}
+	}
+
+	@Test
 	void unsupportedHttpMethodRetainsFrameworkStatus() throws Exception {
 		mockMvc.perform(get("/test/conflict"))
 				.andExpect(status().isMethodNotAllowed())
@@ -239,6 +256,12 @@ class GlobalRestExceptionHandlerTest {
 		@GetMapping("/test/municipality-listing/{rawPage}")
 		void municipalityListing(@PathVariable String rawPage) {
 			throw new InvalidMunicipalityListingQueryException();
+		}
+
+		@GetMapping("/test/problem/{errorCode}")
+		ProblemDetail problem(@PathVariable ApiErrorCode errorCode) {
+			return ApiProblemDetailFactory.create(
+					HttpStatus.BAD_REQUEST, errorCode, "Deletion request was rejected.");
 		}
 	}
 
