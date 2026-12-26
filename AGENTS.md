@@ -24,6 +24,12 @@ municipalities.
 - Clean classes : delete unused import
 - Prefer explicit imports over fully qualified class names in code, except when resolving naming conflicts.
 - Remove unused imports from all modified Java files before completing a task.
+- Validate nullable inputs before dereferencing them.
+- Use explicit guard clauses to establish non-null preconditions and fail fast when required values are missing.
+- Do not rely on implicit null checks performed by unrelated method calls.
+- Prefer instanceof pattern matching over unchecked type casts when the runtime type is uncertain.
+- Avoid redundant null checks when non-null guarantees are already established by explicit contracts.
+- Review modified Java code for potential null dereferences and unsafe casts before completing a task.
 
 ## Package Organization
 
