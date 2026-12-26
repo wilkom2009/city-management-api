@@ -56,6 +56,8 @@ class MunicipalityScopeTest {
 			"specs/002-retrieve-municipality-by-code/contracts/openapi.yaml";
 	private static final String FEATURE_003_CONTRACT =
 			"specs/003-paginated-municipality-listing/contracts/openapi.yaml";
+	private static final String FEATURE_004_CONTRACT =
+			"specs/004-delete-municipality/contracts/openapi.yaml";
 	private static final String USER_PATH = "/api/v1/users";
 	private static final String USER_ID_PATH = USER_PATH + "/123e4567-e89b-12d3-a456-426614174001";
 	private static final Set<Route> FEATURE_001_ROUTES = Set.of(
@@ -70,6 +72,12 @@ class MunicipalityScopeTest {
 			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
 			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET),
 			new Route(MUNICIPALITIES_PATH + "/by-code/{code}", RequestMethod.GET));
+	private static final Set<Route> FEATURE_004_ROUTES = Set.of(
+			new Route(MUNICIPALITIES_PATH, RequestMethod.GET),
+			new Route(MUNICIPALITIES_PATH, RequestMethod.POST),
+			new Route(MUNICIPALITIES_PATH + "/{id}", RequestMethod.GET),
+			new Route(MUNICIPALITIES_PATH + "/by-code/{code}", RequestMethod.GET),
+			new Route(MUNICIPALITIES_PATH + "/by-code/{code}", RequestMethod.DELETE));
 
 	@Container
 	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
@@ -94,6 +102,7 @@ class MunicipalityScopeTest {
 		Set<Route> feature001Routes = contractRoutes(FEATURE_001_CONTRACT);
 		Set<Route> feature002Routes = contractRoutes(FEATURE_002_CONTRACT);
 		Set<Route> feature003Routes = contractRoutes(FEATURE_003_CONTRACT);
+		Set<Route> feature004Routes = contractRoutes(FEATURE_004_CONTRACT);
 
 		assertEquals(FEATURE_001_ROUTES, feature001Routes);
 		assertEquals(FEATURE_001_ROUTES, Set.of(
@@ -106,7 +115,12 @@ class MunicipalityScopeTest {
 						.filter(feature002Routes::contains)
 						.toArray(Route[]::new)));
 		assertEquals(FEATURE_003_ROUTES, feature003Routes);
-		assertEquals(feature003Routes, municipalityControllerRoutes());
+		assertEquals(FEATURE_003_ROUTES, Set.of(
+				feature004Routes.stream()
+						.filter(feature003Routes::contains)
+						.toArray(Route[]::new)));
+		assertEquals(FEATURE_004_ROUTES, feature004Routes);
+		assertEquals(feature004Routes, municipalityControllerRoutes());
 	}
 
 	@Test

@@ -10,9 +10,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidIfMatchException;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityDeletionReasonException;
 import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityListingQueryException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityCodeConflictException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityDependencyCheckUnavailableException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityInUseException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityVersionMismatchException;
+import com.wilkom.citymanagementapi.municipality.application.exception.PreconditionRequiredException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -194,6 +200,28 @@ class GlobalRestExceptionHandlerTest {
 	}
 
 	@Test
+	void deletionExceptionsUseApprovedSanitizedProblemDetails() throws Exception {
+		assertDeletionProblem("reason", HttpStatus.BAD_REQUEST,
+				ApiErrorCode.INVALID_DELETION_REASON,
+				"The deletion reason must be REGISTERED_BY_MISTAKE.");
+		assertDeletionProblem("if-match", HttpStatus.BAD_REQUEST,
+				ApiErrorCode.INVALID_IF_MATCH,
+				"If-Match must contain exactly one syntactically valid strong ETag.");
+		assertDeletionProblem("in-use", HttpStatus.CONFLICT,
+				ApiErrorCode.MUNICIPALITY_IN_USE,
+				"The municipality is referenced and cannot be deleted.");
+		assertDeletionProblem("mismatch", HttpStatus.PRECONDITION_FAILED,
+				ApiErrorCode.MUNICIPALITY_VERSION_MISMATCH,
+				"The municipality version no longer matches the supplied condition.");
+		assertDeletionProblem("precondition", HttpStatus.PRECONDITION_REQUIRED,
+				ApiErrorCode.PRECONDITION_REQUIRED,
+				"An If-Match precondition is required.");
+		assertDeletionProblem("unavailable", HttpStatus.SERVICE_UNAVAILABLE,
+				ApiErrorCode.DEPENDENCY_CHECK_UNAVAILABLE,
+				"Municipality dependency verification is unavailable.");
+	}
+
+	@Test
 	void unsupportedHttpMethodRetainsFrameworkStatus() throws Exception {
 		mockMvc.perform(get("/test/conflict"))
 				.andExpect(status().isMethodNotAllowed())
@@ -263,6 +291,30 @@ class GlobalRestExceptionHandlerTest {
 			return ApiProblemDetailFactory.create(
 					HttpStatus.BAD_REQUEST, errorCode, "Deletion request was rejected.");
 		}
+
+		@PostMapping("/test/deletion/{failure}")
+		void deletionFailure(@PathVariable String failure) {
+			switch (failure) {
+				case "reason" -> throw new InvalidMunicipalityDeletionReasonException();
+				case "if-match" -> throw new InvalidIfMatchException();
+				case "in-use" -> throw new MunicipalityInUseException();
+				case "mismatch" -> throw new MunicipalityVersionMismatchException();
+				case "precondition" -> throw new PreconditionRequiredException();
+				case "unavailable" ->
+						throw new MunicipalityDependencyCheckUnavailableException();
+				default -> throw new IllegalArgumentException("Unknown test failure");
+			}
+		}
+	}
+
+	private void assertDeletionProblem(
+			String failure, HttpStatus status, ApiErrorCode errorCode, String detail)
+			throws Exception {
+		mockMvc.perform(post("/test/deletion/{failure}", failure))
+				.andExpect(status().is(status.value()))
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.errorCode").value(errorCode.name()))
+				.andExpect(jsonPath("$.detail").value(detail));
 	}
 
 	record TestPayload(@Pattern(regexp = "[A-Z0-9]{6,10}") String code, @NotBlank String name) {

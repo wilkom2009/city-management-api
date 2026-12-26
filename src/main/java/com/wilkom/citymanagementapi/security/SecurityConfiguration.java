@@ -96,6 +96,8 @@ public class SecurityConfiguration {
 						.hasAnyRole("ADMIN", "READER")
 						.requestMatchers(HttpMethod.GET, "/api/v1/municipalities/by-code/*")
 						.hasAnyRole("ADMIN", "READER")
+						.requestMatchers(HttpMethod.DELETE, "/api/v1/municipalities/by-code/*")
+						.authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/v1/municipalities/*")
 						.hasAnyRole("ADMIN", "READER")
 						.anyRequest().denyAll())

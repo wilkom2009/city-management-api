@@ -1,9 +1,16 @@
 package com.wilkom.citymanagementapi.infrastructure.api.error;
 
+import com.wilkom.citymanagementapi.municipality.application.exception.DeletionRequestBodyNotSupportedException;
 import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityCodeException;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityDeletionReasonException;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidIfMatchException;
 import com.wilkom.citymanagementapi.municipality.application.exception.InvalidMunicipalityListingQueryException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityCodeConflictException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityDependencyCheckUnavailableException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityInUseException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityVersionMismatchException;
+import com.wilkom.citymanagementapi.municipality.application.exception.PreconditionRequiredException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
@@ -56,6 +65,20 @@ public class GlobalRestExceptionHandler {
 				"No municipality exists for the supplied identifier.");
 	}
 
+	@ExceptionHandler(AuthenticationException.class)
+	ProblemDetail handleUnauthenticated(AuthenticationException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.UNAUTHORIZED,
+				ApiErrorCode.UNAUTHENTICATED,
+				"Authentication is required.");
+	}
+
+	@ExceptionHandler(AccessDeniedException.class)
+	ProblemDetail handleForbidden(AccessDeniedException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.FORBIDDEN,
+				ApiErrorCode.FORBIDDEN,
+				"The authenticated principal is not permitted to perform this operation.");
+	}
+
 	@ExceptionHandler(InvalidMunicipalityCodeException.class)
 	ProblemDetail handleInvalidMunicipalityCode(InvalidMunicipalityCodeException exception) {
 		return ApiProblemDetailFactory.create(HttpStatus.BAD_REQUEST,
@@ -73,6 +96,58 @@ public class GlobalRestExceptionHandler {
 	@ExceptionHandler(MunicipalityCodeConflictException.class)
 	ProblemDetail handleConflict(MunicipalityCodeConflictException exception) {
 		return municipalityCodeConflict();
+	}
+
+	@ExceptionHandler(InvalidMunicipalityDeletionReasonException.class)
+	ProblemDetail handleInvalidDeletionReason(
+			InvalidMunicipalityDeletionReasonException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.BAD_REQUEST,
+				ApiErrorCode.INVALID_DELETION_REASON,
+				"The deletion reason must be REGISTERED_BY_MISTAKE.");
+	}
+
+	@ExceptionHandler(InvalidIfMatchException.class)
+	ProblemDetail handleInvalidIfMatch(InvalidIfMatchException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.BAD_REQUEST,
+				ApiErrorCode.INVALID_IF_MATCH,
+				"If-Match must contain exactly one syntactically valid strong ETag.");
+	}
+
+	@ExceptionHandler(PreconditionRequiredException.class)
+	ProblemDetail handlePreconditionRequired(PreconditionRequiredException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.PRECONDITION_REQUIRED,
+				ApiErrorCode.PRECONDITION_REQUIRED,
+				"An If-Match precondition is required.");
+	}
+
+	@ExceptionHandler(MunicipalityInUseException.class)
+	ProblemDetail handleMunicipalityInUse(MunicipalityInUseException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.CONFLICT,
+				ApiErrorCode.MUNICIPALITY_IN_USE,
+				"The municipality is referenced and cannot be deleted.");
+	}
+
+	@ExceptionHandler(MunicipalityVersionMismatchException.class)
+	ProblemDetail handleMunicipalityVersionMismatch(
+			MunicipalityVersionMismatchException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.PRECONDITION_FAILED,
+				ApiErrorCode.MUNICIPALITY_VERSION_MISMATCH,
+				"The municipality version no longer matches the supplied condition.");
+	}
+
+	@ExceptionHandler(MunicipalityDependencyCheckUnavailableException.class)
+	ProblemDetail handleDependencyCheckUnavailable(
+			MunicipalityDependencyCheckUnavailableException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.SERVICE_UNAVAILABLE,
+				ApiErrorCode.DEPENDENCY_CHECK_UNAVAILABLE,
+				"Municipality dependency verification is unavailable.");
+	}
+
+	@ExceptionHandler(DeletionRequestBodyNotSupportedException.class)
+	ProblemDetail handleDeletionRequestBody(DeletionRequestBodyNotSupportedException exception) {
+		return ApiProblemDetailFactory.create(HttpStatus.BAD_REQUEST,
+				ApiErrorCode.INVALID_REQUEST,
+				"The request could not be understood.");
 	}
 
 	@ExceptionHandler(Exception.class)
