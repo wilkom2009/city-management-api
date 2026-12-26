@@ -22,6 +22,8 @@ municipalities.
 - Do not use @Data on JPA entities.
 - Expose setters only for explicitly supported state changes that preserve domain invariants.
 - Clean classes : delete unused import
+- Prefer explicit imports over fully qualified class names in code, except when resolving naming conflicts.
+- Remove unused imports from all modified Java files before completing a task.
 
 ## Package Organization
 
