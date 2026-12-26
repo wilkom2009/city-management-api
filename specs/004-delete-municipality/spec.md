@@ -12,7 +12,7 @@
 
 **Approval scope**: Functional specification
 
-**Decision baseline**: DEL-001 through DEL-013
+**Decision baseline**: DEL-001 through DEL-014 and DEL-016; DEL-015 remains open
 
 **Input**: User description: "As an administrator, I want to delete a municipality that was registered by mistake, so that the reliability of the municipality registry is maintained. Respect existing approved business decisions, project governance and engineering conventions. Preserve decision traceability."
 
@@ -77,7 +77,8 @@ As an authorized registry owner, I can rely on deletion being reported as succes
 - A municipality that is unknown or was previously deleted is reported as not found.
 - A missing or blank authenticated administrator issuer or subject is rejected as unauthenticated.
 - A valid authenticated user without administrator privileges is rejected as forbidden.
-- A weak or mismatched `If-Match` value cannot authorize deletion.
+- A blank, malformed, wildcard, or multiple-ETag `If-Match` value is rejected as an invalid request.
+- A weak or non-matching `If-Match` value cannot authorize deletion.
 - A deletion request never cascades into related records.
 - When multiple invalid conditions apply, the documented failure precedence determines the single response.
 - Internal failures do not expose sensitive internal details.
@@ -89,7 +90,7 @@ As an authorized registry owner, I can rely on deletion being reported as succes
 - **FR-001**: The system MUST allow an authenticated user with ADMIN privileges to request physical deletion of a municipality by its normalized, unique business code. (DEL-001, DEL-002, DEL-003)
 - **FR-002**: The immutable municipality UUID MUST remain the internal identifier and MUST NOT be accepted as the deletion lookup identifier. (DEL-001)
 - **FR-003**: The system MUST require the `Deletion-Reason` HTTP header with the supported value `REGISTERED_BY_MISTAKE`; missing, blank, or unsupported values MUST return HTTP 400 with `errorCode` `INVALID_DELETION_REASON` and MUST NOT delete the municipality. DELETE bodies and free-text comments are excluded. (DEL-009, DEL-012)
-- **FR-004**: The system MUST require a strong `ETag` value through the HTTP `If-Match` header for deletion. A missing `If-Match` MUST return HTTP 428 with `errorCode` `PRECONDITION_REQUIRED`; a weak or mismatched value MUST return HTTP 412 with `errorCode` `MUNICIPALITY_VERSION_MISMATCH`. Resource version verification and deletion MUST be atomic. (DEL-008, DEL-012)
+- **FR-004**: The system MUST require exactly one strong `ETag` through the HTTP `If-Match` header for deletion. A missing header MUST return HTTP 428 with `errorCode` `PRECONDITION_REQUIRED`; a blank, malformed, wildcard, or multiple-ETag value MUST return HTTP 400 with `errorCode` `INVALID_IF_MATCH`; a weak or non-matching ETag MUST return HTTP 412 with `errorCode` `MUNICIPALITY_VERSION_MISMATCH`. Resource version verification and deletion MUST be atomic. (DEL-008, DEL-012, DEL-016)
 - **FR-005**: The system MUST expose the same strong `ETag` for equivalent individual municipality representations retrieved by UUID or business code, while preserving existing JSON response bodies. Creation responses and individual `ETag` values in paginated lists are excluded. (DEL-011)
 - **FR-006**: The system MUST verify whether the municipality is referenced and MUST reject deletion with HTTP 409 and `errorCode` `MUNICIPALITY_IN_USE` if any reference exists. (DEL-007, DEL-012)
 - **FR-007**: The system MUST reject deletion with HTTP 503 and `errorCode` `DEPENDENCY_CHECK_UNAVAILABLE` when dependency verification is unavailable and MUST NOT proceed without confirmed eligibility. (DEL-007, DEL-012)
@@ -103,7 +104,7 @@ As an authorized registry owner, I can rely on deletion being reported as succes
 - **FR-015**: Missing or blank JWT `iss` or `sub` claims MUST return HTTP 401 with `errorCode` `UNAUTHENTICATED`. (DEL-010, DEL-012)
 - **FR-016**: A non-ADMIN authenticated user MUST return HTTP 403 with `errorCode` `FORBIDDEN`, while no ownership or registration-age restriction applies to administrators. (DEL-003, DEL-012)
 - **FR-017**: Invalid municipality business codes MUST return HTTP 400 with `errorCode` `INVALID_MUNICIPALITY_CODE`. All deletion errors MUST preserve existing RFC 9457 conventions, reuse existing equivalent error codes under their exact names, and sanitize internal errors as `INTERNAL_ERROR` with HTTP 500. (DEL-004, DEL-012)
-- **FR-018**: The system MUST evaluate deletion failures in this order: authentication and administrator identity, authorization, business-code validation, deletion-reason validation, municipality existence, version-condition presence, dependency verification availability, referential integrity, strong-version comparison, then atomic deletion and audit persistence. (DEL-013)
+- **FR-018**: The system MUST evaluate deletion failures in this order: authentication and administrator identity, authorization, business-code validation, deletion-reason validation, municipality existence, version-condition presence, If-Match syntax validation, dependency verification availability, referential integrity, strong-version comparison, then atomic deletion and audit persistence. (DEL-008, DEL-012, DEL-013)
 - **FR-019**: The deletion capability MUST preserve the historical behavior covered by prior specifications except where this approved feature explicitly adds deletion, exposes individual retrieval version identifiers, and updates related contract or scope assertions. (DEL-006)
 
 ### Public API Behavior Matrix
@@ -113,11 +114,12 @@ As an authorized registry owner, I can rely on deletion being reported as succes
 | Eligible municipality, valid administrator, valid `Deletion-Reason`, and matching strong `If-Match` | 204         | No response content             |
 | Invalid municipality business code                                                                  | 400         | `INVALID_MUNICIPALITY_CODE`     |
 | Missing, blank, or unsupported `Deletion-Reason`                                                    | 400         | `INVALID_DELETION_REASON`       |
+| Blank, malformed, wildcard, or multiple ETags in `If-Match`                                        | 400         | `INVALID_IF_MATCH`              |
 | Unauthenticated caller or missing/blank JWT `iss` or `sub`                                          | 401         | `UNAUTHENTICATED`               |
 | Authenticated caller without ADMIN privileges                                                       | 403         | `FORBIDDEN`                     |
 | Unknown or previously deleted municipality                                                          | 404         | `MUNICIPALITY_NOT_FOUND`        |
 | Municipality is referenced                                                                          | 409         | `MUNICIPALITY_IN_USE`           |
-| Weak or mismatched strong ETag in `If-Match`                                                        | 412         | `MUNICIPALITY_VERSION_MISMATCH` |
+| Weak or non-matching strong ETag in `If-Match`                                                      | 412         | `MUNICIPALITY_VERSION_MISMATCH` |
 | Missing `If-Match`                                                                                  | 428         | `PRECONDITION_REQUIRED`         |
 | Dependency verification unavailable                                                                 | 503         | `DEPENDENCY_CHECK_UNAVAILABLE`  |
 | Internal failure, including audit persistence failure                                               | 500         | `INTERNAL_ERROR`                |
@@ -145,7 +147,7 @@ All error responses use the existing RFC 9457 conventions. If multiple failures 
 - Existing authentication and role validation remain authoritative for determining whether a caller is an authenticated administrator.
 - Municipality codes used for deletion follow the same normalization and validation rules already established by municipality registration and retrieval.
 - “Registered by mistake” is represented exclusively by the approved `REGISTERED_BY_MISTAKE` reason code; free-text justification is outside this feature.
-- The approved dependency verification simulation will cover referenced, unreferenced, and unavailable outcomes until replaced by an approved integration.
+- Dependency verification reports only referenced, unreferenced, or unavailable outcomes; any inability to establish eligibility fails closed.
 - Audit retention, eventual archival, and deletion are governed separately; this feature only guarantees append-only persistence beyond the deleted municipality record.
 - Existing consumers are expected to handle the addition of strong `ETag` values on individual retrieval responses without changes to existing JSON response bodies.
 
@@ -168,9 +170,9 @@ Preserve approved business decisions and their original identifiers.
 | DEL-011     | Expose strong equivalent version identifiers on individual retrieval without changing bodies            | FR-005, FR-019                             | [Approved decision log](/docs/decisions/004-delete-municipality.md) | APPROVED |
 | DEL-012     | Preserve the approved structured error contract and sanitized internal errors                           | FR-017                                     | [Approved decision log](/docs/decisions/004-delete-municipality.md) | APPROVED |
 | DEL-013     | Apply the approved validation and failure precedence                                                    | FR-018                                     | [Approved decision log](/docs/decisions/004-delete-municipality.md) | APPROVED |
-| DEL-014     | DEFERRED: Dependency simulation mechanics remain a technical design decision                            | No requirement answer supplied             | [Approved decision log](/docs/decisions/004-delete-municipality.md) | PENDING  |
-| DEL-015     | OPEN: Audit retention policy remains a non-blocking governance decision                                 | Assumption only; no retention policy added | [Approved decision log](/docs/decisions/004-delete-municipality.md) | PENDING  |
-| DEL-016     | DEFERRED: Strong ETag generation strategy remains a technical design decision                           | No generation mechanism specified          | [Approved decision log](/docs/decisions/004-delete-municipality.md) | PENDING  |
+| DEL-014     | Dependency eligibility is verified with the approved fail-closed outcomes                              | FR-006, FR-007, FR-008                     | [Approved decision log](/docs/decisions/004-delete-municipality.md) | APPROVED |
+| DEL-015     | OPEN: Audit retention policy remains a non-blocking governance decision                                 | Assumption only; no retention policy added | [Approved decision log](/docs/decisions/004-delete-municipality.md) | OPEN     |
+| DEL-016     | Strong ETag and concurrency safeguards are approved without changing the functional outcomes           | FR-004, FR-005, FR-009                     | [Approved decision log](/docs/decisions/004-delete-municipality.md) | APPROVED |
 
 ## Functional Scope Boundaries
 
@@ -192,15 +194,15 @@ Preserve approved business decisions and their original identifiers.
 - Dual approval.
 - Additional deletion reasons or free-text comments.
 - Deletion request bodies.
-- Audit retention policy and strong-version generation mechanics.
+- Audit retention policy.
 
 ### Business Constraints
 
 - Only authenticated administrators may delete.
 - A deletion must not proceed until dependency eligibility is confirmed.
 - A successful deletion and its audit record must be committed together.
-- Approved decisions DEL-001 through DEL-013 are authoritative and must remain traceable.
-- Deferred and open decisions DEL-014 through DEL-016 must not be silently converted into approved answers.
+- Approved decisions DEL-001 through DEL-014 and DEL-016 are authoritative and must remain traceable.
+- DEL-015 remains open and must not be silently converted into an approved retention policy.
 
 ## Functional Compatibility
 
@@ -216,6 +218,4 @@ Preserve approved business decisions and their original identifiers.
 
 | Decision ID | State    | Open Question                                                                                  | Owner            | Blocking Stage   |
 | ----------- | -------- | ---------------------------------------------------------------------------------------------- | ---------------- | ---------------- |
-| DEL-014     | DEFERRED | What mechanics should represent referenced, unreferenced, and unavailable dependency outcomes? | Technical design | TECHNICAL_DESIGN |
 | DEL-015     | OPEN     | What retention policy governs deletion audit records?                                          | Governance owner | NON_BLOCKING     |
-| DEL-016     | DEFERRED | What strategy should generate strong ETag values?                                              | Technical design | TECHNICAL_DESIGN |

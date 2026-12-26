@@ -33,8 +33,9 @@
 
 - Validated on 2026-12-26.
 - Human engineering review applied on 2026-12-26.
-- All approved decisions DEL-001 through DEL-013 are preserved and mapped to requirements.
-- Deferred and open decisions DEL-014 through DEL-016 remain explicit and unresolved.
+- Approved decisions DEL-001 through DEL-014 and DEL-016 are preserved and mapped to requirements; DEL-015 remains explicit and open.
+- Human-approved 2026-12-26 amendments for dependency verification, optimistic concurrency, transactional audit confirmation, and If-Match classification are reflected.
 - The exact `Deletion-Reason`, strong `ETag`/`If-Match`, JWT `iss`/`sub`, HTTP status, `errorCode`, RFC 9457, and failure-precedence behaviors are preserved as approved public contracts.
+- Exactly one strong If-Match ETag is required; missing, invalid syntax, weak, and non-matching cases have distinct approved outcomes.
 - Unapproved SC-005 and SC-006 were removed; SC-001 through SC-004 and SC-007 retain their identifiers.
 - Audit persistence is mandatory and inseparable from successful deletion, with rollback behavior and concurrency acceptance scenarios.

@@ -1,0 +1,527 @@
+openapi: 3.1.1
+info:
+  title: City Management API
+  version: 1.3.0
+  description: >
+    Cumulative API contract for registering, retrieving, listing, and deleting
+    municipalities. Deletion requires a validated JWT, ADMIN role, trusted
+    issuer/subject claims, Deletion-Reason, and a current strong If-Match
+    validator.
+  x-scope-phases:
+    phaseA: Local application development and verification with locally generated RS256 JWTs and externally configured verification key, issuer, and audience.
+    phaseB: Deployment, CI/CD, production key management, and identity-provider integration are deferred.
+servers:
+  - url: /
+paths:
+  /api/v1/municipalities:
+    get:
+      operationId: listMunicipalities
+      summary: List municipalities
+      description: >
+        ADMIN and READER may retrieve filtered, deterministically ordered,
+        database-paginated municipalities. Deleted municipalities are absent.
+        No individual ETag is added to the collection response.
+      security:
+        - bearerJwt: []
+      x-required-roles: [ADMIN, READER]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/CodePrefix'
+        - $ref: '#/components/parameters/NameContains'
+      responses:
+        '200':
+          description: Municipality page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipalityPage'
+        '400':
+          $ref: '#/components/responses/InvalidListingQuery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      operationId: registerMunicipality
+      summary: Register a municipality
+      security:
+        - bearerJwt: []
+      x-required-roles: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MunicipalityInput'
+      responses:
+        '201':
+          description: Municipality registered. No individual ETag is exposed.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Municipality'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/MunicipalityCodeConflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/municipalities/{id}:
+    get:
+      operationId: getMunicipality
+      summary: Retrieve a municipality by UUID
+      security:
+        - bearerJwt: []
+      x-required-roles: [ADMIN, READER]
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityId'
+      responses:
+        '200':
+          description: Municipality found.
+          headers:
+            ETag:
+              $ref: '#/components/headers/StrongMunicipalityETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Municipality'
+        '400':
+          $ref: '#/components/responses/InvalidMunicipalityId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/MunicipalityNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/v1/municipalities/by-code/{code}:
+    get:
+      operationId: getMunicipalityByCode
+      summary: Retrieve a municipality by business code
+      security:
+        - bearerJwt: []
+      x-required-roles: [ADMIN, READER]
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityCode'
+      responses:
+        '200':
+          description: Municipality found with the same ETag as UUID retrieval.
+          headers:
+            ETag:
+              $ref: '#/components/headers/StrongMunicipalityETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Municipality'
+        '400':
+          $ref: '#/components/responses/InvalidMunicipalityCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/MunicipalityNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      operationId: deleteMunicipalityByCode
+      summary: Physically delete a municipality by business code
+      description: >
+        ADMIN only. The operation has no request body. JWT issuer and subject
+        are validated before role authorization. A municipality is removed only
+        after fail-closed dependency verification and exactly one matching
+        strong If-Match. Municipality deletion and audit persistence commit
+        together using the shared BEFORE_COMMIT transaction.
+      security:
+        - bearerJwt: []
+      x-required-roles: [ADMIN]
+      x-failure-precedence:
+        - AUTHENTICATION_AND_IDENTITY
+        - AUTHORIZATION
+        - BUSINESS_CODE
+        - DELETION_REASON
+        - MUNICIPALITY_EXISTENCE
+        - PRECONDITION_PRESENCE
+        - PRECONDITION_SYNTAX
+        - DEPENDENCY_AVAILABILITY
+        - REFERENTIAL_INTEGRITY
+        - STRONG_ETAG
+        - ATOMIC_DELETE_AND_AUDIT
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityCode'
+        - $ref: '#/components/parameters/DeletionReason'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Municipality and mandatory audit record committed. No content.
+        '400':
+          description: Invalid municipality code, deletion reason, or If-Match syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                invalidCode:
+                  $ref: '#/components/examples/InvalidMunicipalityCode'
+                invalidReason:
+                  $ref: '#/components/examples/InvalidDeletionReason'
+                invalidIfMatch:
+                  $ref: '#/components/examples/InvalidIfMatch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/MunicipalityNotFound'
+        '409':
+          $ref: '#/components/responses/MunicipalityInUse'
+        '412':
+          $ref: '#/components/responses/MunicipalityVersionMismatch'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/DependencyCheckUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  securitySchemes:
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Validated RS256 JWT. Existing public key, issuer, audience, and
+        expiration verification remains authoritative. Deletion additionally
+        requires non-blank issuer and subject claims and derives no actor value
+        from request headers.
+  parameters:
+    MunicipalityId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MunicipalityCode:
+      name: code
+      in: path
+      required: true
+      description: >
+        Business code after URL decoding; surrounding whitespace is accepted,
+        trimmed, and the value is normalized to uppercase before exact lookup.
+      schema:
+        type: string
+        minLength: 1
+        example: AB1234
+    DeletionReason:
+      name: Deletion-Reason
+      in: header
+      required: true
+      description: The only supported deletion reason.
+      schema:
+        type: string
+        const: REGISTERED_BY_MISTAKE
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: >
+        Application-specific restriction: exactly one strong ETag is required.
+        A missing header is 428 PRECONDITION_REQUIRED. Blank, malformed,
+        wildcard, or multiple ETags are 400 INVALID_IF_MATCH. Weak or
+        non-matching ETags are 412 MUNICIPALITY_VERSION_MISMATCH.
+      schema:
+        type: string
+        example: '"550e8400-e29b-41d4-a716-446655440000:7"'
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: '^(code|name),([aA][sS][cC]|[dD][eE][sS][cC])$'
+    CodePrefix:
+      name: codePrefix
+      in: query
+      schema:
+        type: string
+      allowEmptyValue: true
+    NameContains:
+      name: nameContains
+      in: query
+      schema:
+        type: string
+      allowEmptyValue: true
+  headers:
+    StrongMunicipalityETag:
+      description: >
+        Strong validator for the individual municipality representation.
+        Derived from the immutable UUID and JPA Long version. Identical for
+        UUID and business-code retrieval of the same row, and changed by every
+        representation-changing write.
+      schema:
+        type: string
+        example: '"550e8400-e29b-41d4-a716-446655440000:7"'
+  schemas:
+    MunicipalityInput:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          description: Six to ten ASCII letters/digits after trimming.
+        name:
+          type: string
+          description: Two to 150 allowed characters after trimming.
+    Municipality:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          pattern: '^[A-Z0-9]{6,10}$'
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+    MunicipalityPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Municipality'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details with a stable errorCode extension.
+      required: [type, title, status, errorCode]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        errorCode:
+          type: string
+          enum:
+            - INVALID_REQUEST
+            - REQUEST_VALIDATION_FAILED
+            - INVALID_MUNICIPALITY_ID
+            - INVALID_MUNICIPALITY_CODE
+            - INVALID_DELETION_REASON
+            - INVALID_IF_MATCH
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - MUNICIPALITY_NOT_FOUND
+            - MUNICIPALITY_CODE_CONFLICT
+            - MUNICIPALITY_IN_USE
+            - MUNICIPALITY_VERSION_MISMATCH
+            - PRECONDITION_REQUIRED
+            - DEPENDENCY_CHECK_UNAVAILABLE
+            - INTERNAL_ERROR
+        instance:
+          type: string
+          format: uri-reference
+  examples:
+    InvalidMunicipalityCode:
+      summary: Invalid municipality code
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        errorCode: INVALID_MUNICIPALITY_CODE
+        detail: The municipality code must contain 6-10 ASCII letters or digits.
+    InvalidDeletionReason:
+      summary: Missing, blank, or unsupported deletion reason
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        errorCode: INVALID_DELETION_REASON
+        detail: The deletion reason must be REGISTERED_BY_MISTAKE.
+    InvalidIfMatch:
+      summary: Blank, malformed, wildcard, or multiple If-Match validators
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        errorCode: INVALID_IF_MATCH
+        detail: If-Match must contain exactly one syntactically valid strong ETag.
+  responses:
+    BadRequest:
+      description: Request representation or field is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidListingQuery:
+      description: Listing query is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidMunicipalityId:
+      description: UUID path value is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InvalidMunicipalityCode:
+      description: Business code is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing/invalid JWT or missing/blank required JWT identity claims.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            errorCode: UNAUTHENTICATED
+            detail: Authentication is required.
+    Forbidden:
+      description: Authenticated principal is not permitted.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            errorCode: FORBIDDEN
+            detail: The authenticated principal is not permitted to perform this operation.
+    MunicipalityNotFound:
+      description: No municipality exists for the supplied identifier.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            errorCode: MUNICIPALITY_NOT_FOUND
+            detail: No municipality exists for the supplied identifier.
+    MunicipalityCodeConflict:
+      description: A municipality already has the normalized code.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    MunicipalityInUse:
+      description: A dependent record references the municipality.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            errorCode: MUNICIPALITY_IN_USE
+            detail: The municipality is referenced and cannot be deleted.
+    MunicipalityVersionMismatch:
+      description: If-Match is weak or does not match the current municipality version.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Precondition Failed
+            status: 412
+            errorCode: MUNICIPALITY_VERSION_MISMATCH
+            detail: The municipality version no longer matches the supplied condition.
+    PreconditionRequired:
+      description: If-Match header is absent.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Precondition Required
+            status: 428
+            errorCode: PRECONDITION_REQUIRED
+            detail: An If-Match precondition is required.
+    DependencyCheckUnavailable:
+      description: Dependency verification cannot provide an eligibility outcome.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Service Unavailable
+            status: 503
+            errorCode: DEPENDENCY_CHECK_UNAVAILABLE
+            detail: Municipality dependency verification is unavailable.
+    InternalServerError:
+      description: Sanitized internal failure, including audit rollback failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Internal Server Error
+            status: 500
+            errorCode: INTERNAL_ERROR
+            detail: An unexpected error occurred.

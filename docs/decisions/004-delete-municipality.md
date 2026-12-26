@@ -59,6 +59,12 @@ Deletion and audit persistence must be atomic.
 Audit failure must roll back deletion.
 Audit records must survive physical deletion.
 
+Use Spring `ApplicationEventPublisher` and a synchronous transactional
+listener in `BEFORE_COMMIT`, sharing the deletion transaction. Mandatory audit
+listener registration must be verified at startup. Listener or persistence
+failure must propagate and completely roll back the deletion. Asynchronous
+listeners, `REQUIRES_NEW`, and an additional audit port are excluded.
+
 ### DEL-006 — Functional Scope Evolution
 
 Previous deletion exclusions were introduced for
@@ -86,6 +92,12 @@ Preserve unrelated restrictions.
 - Missing precondition returns 428.
 - Failed precondition returns 412.
 - Verification and deletion must be atomic.
+
+The strong ETag is derived from the immutable municipality UUID and the JPA
+`Long` optimistic version. It is not derived by hashing business attributes.
+No automatic deletion retry is permitted. After an optimistic-lock failure and
+transaction rollback, existence must be re-evaluated in a separate transaction
+to distinguish HTTP 404 from HTTP 412.
 
 ### DEL-009 — Deletion Reason
 
@@ -122,6 +134,7 @@ Existing equivalent error codes take precedence.
 | ---- | ----------------------------- |
 | 400  | INVALID_MUNICIPALITY_CODE     |
 | 400  | INVALID_DELETION_REASON       |
+| 400  | INVALID_IF_MATCH              |
 | 401  | UNAUTHENTICATED               |
 | 403  | FORBIDDEN                     |
 | 404  | MUNICIPALITY_NOT_FOUND        |
@@ -133,6 +146,9 @@ Existing equivalent error codes take precedence.
 
 Internal errors must remain sanitized.
 
+`INVALID_IF_MATCH` is the deletion-specific HTTP 400 error for a blank,
+malformed, wildcard, or multiple-validator If-Match value.
+
 ### DEL-013 — Failure Precedence
 
 Apply the following validation order:
@@ -143,20 +159,58 @@ Apply the following validation order:
 4. Deletion reason validation.
 5. Municipality existence.
 6. If-Match header presence.
-7. Dependency verification availability.
-8. Referential integrity.
-9. Strong ETag comparison.
-10. Atomic deletion and audit persistence.
+7. If-Match syntax validation.
+8. Dependency verification availability.
+9. Referential integrity.
+10. Strong ETag comparison.
+11. Atomic deletion and audit persistence.
 
 The first applicable failure determines the response.
 
-## Outstanding Decisions
+Require exactly one strong ETag. A missing header returns 428
+`PRECONDITION_REQUIRED`; blank, malformed, wildcard, or multiple values return
+400 `INVALID_IF_MATCH`; a weak or non-matching ETag returns 412
+`MUNICIPALITY_VERSION_MISMATCH`.
+
+### DEL-014 — Dependency Verification
+
+- Use a `MunicipalityDeletionDependencyVerifier` port and a
+  `SimulatedMunicipalityDeletionDependencyVerifier` adapter.
+- Enable the simulator explicitly in local and test environments only.
+- Configure outcomes by normalized municipality code through YAML.
+- Support `REFERENCED`, `UNREFERENCED`, and `UNAVAILABLE`.
+- Default to `UNREFERENCED` only when simulation is explicitly enabled.
+- Missing verifier or verification failure returns 503 and fails closed.
+- Production logic must not contain hardcoded municipality business codes.
+
+### DEL-015 — Audit Retention Policy
+
+Remains open. No retention, archival, purge, or legal/compliance ownership
+policy is defined by this feature.
+
+### DEL-016 — Strong ETag and Optimistic Concurrency
+
+- Use a strong ETag derived from the immutable municipality UUID and a JPA
+  `@Version` field of type `Long`.
+- Add a forward-applicable Flyway migration for the version column.
+- Do not hash business attributes and do not use pessimistic locking.
+- Delete the managed, versioned entity so JPA optimistic locking protects the
+  delete.
+- Every representation-changing write must increment the version and invalidate
+  the ETag.
+- Combining UUID and version prevents stale validators and business-code reuse
+  from authorizing deletion.
+- After an optimistic-lock failure and rollback, re-evaluate existence in a
+  separate transaction to distinguish 404 from 412.
+- Never automatically retry deletion.
+
+## Decision Status
 
 | ID      | Decision                        | Status   | Blocking stage          |
 | ------- | ------------------------------- | -------- | ----------------------- |
-| DEL-014 | Dependency simulation mechanics | DEFERRED | Technical design        |
+| DEL-014 | Dependency verification         | APPROVED | None                    |
 | DEL-015 | Audit retention policy          | OPEN     | Non-blocking governance |
-| DEL-016 | Strong ETag generation strategy | DEFERRED | Technical design        |
+| DEL-016 | Strong ETag and concurrency     | APPROVED | None                    |
 
 ## Approved Architectural Direction
 
@@ -170,9 +224,27 @@ The following guidance applies to technical planning:
 - Flyway migration.
 - Kafka and Transactional Outbox excluded from this feature.
 
+## Human Technical Design Review Amendments
+
+On 2026-12-26, Wilson Koffi KOMLAN approved DEL-014 and DEL-016, confirmed
+DEL-005, and authorized application-specific amendments to DEL-008, DEL-012,
+and DEL-013 for the If-Match error classification and validation precedence
+described above. The rationale is to retain fail-closed dependency behavior,
+adopt standard JPA optimistic concurrency without business-attribute hashing
+or row locks, preserve atomic event-driven auditing, and make malformed
+preconditions distinguishable from stale versions.
+
+After the technical design review, Wilson Koffi KOMLAN explicitly approved the
+overall technical implementation plan on 2026-12-26. Approval includes all
+previously validated technical decisions and PostgreSQL append-only audit
+enforcement through Flyway V3, including database constraints and a trigger
+that rejects audit-row `UPDATE` and `DELETE` operations. This approval does not
+define an audit retention policy.
+
 ## Governance
 
-DEL-001 through DEL-013 are human-approved decisions.
+DEL-001 through DEL-014 and DEL-016 are human-approved or confirmed decisions.
+DEL-015 remains open and non-blocking.
 
 Preserve decision identifiers throughout specification,
 planning, task generation and implementation.
@@ -180,4 +252,6 @@ planning, task generation and implementation.
 Do not silently override approved decisions.
 Report contradictions for human review.
 
-Deferred decisions must remain explicitly identifiable.
+Open decisions must remain explicitly identifiable. The technical plan and
+Flyway V3 audit enforcement are approved; DEL-015 remains open and
+non-blocking.
