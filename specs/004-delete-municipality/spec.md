@@ -136,7 +136,7 @@ All error responses use the existing RFC 9457 conventions. If multiple failures 
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of valid deletion requests for eligible municipalities complete with no response content and make the municipality absent from individual retrieval and listing.
+- **SC-001**: In local and test environments using the approved simulator, 100% of valid deletion requests for eligible municipalities with an available and favorable (`UNREFERENCED`) dependency verification outcome complete with no response content and make the municipality absent from individual retrieval and listing.
 - **SC-002**: 100% of successful deletions produce exactly one durable audit record before the outcome is reported as successful.
 - **SC-003**: 100% of rejected deletions leave the municipality and its eligibility state unchanged.
 - **SC-004**: 100% of repeated, unknown, referenced, stale, missing-precondition, unavailable-verification, unauthorized, and unauthenticated deletion cases produce their approved outcomes.
@@ -194,7 +194,24 @@ Preserve approved business decisions and their original identifiers.
 - Dual approval.
 - Additional deletion reasons or free-text comments.
 - Deletion request bodies.
+- A production dependency verifier; production dependency integration remains a separate, future scope.
 - Audit retention policy.
+
+### Approved Production Availability Clarification
+
+A successful deletion requires an available and favorable dependency verification
+outcome. The production dependency verifier is outside feature 004. Until a
+production verifier is available, deletion requests that reach dependency
+verification without an available verifier fail closed with HTTP 503 and
+`errorCode` `DEPENDENCY_CHECK_UNAVAILABLE`. This occurs at the dependency
+verification availability step in the existing DEL-013 failure precedence.
+Successful deletion scenarios are validated in local and test environments
+using the approved DEL-014 simulator; this clarification does not modify
+DEL-014 or authorize a production dependency integration.
+
+**Approved clarification**: Wilson Koffi KOMLAN, 2026-12-26. This clarification
+resolves production availability scope without changing the approved decision
+history or identifiers.
 
 ### Business Constraints
 
