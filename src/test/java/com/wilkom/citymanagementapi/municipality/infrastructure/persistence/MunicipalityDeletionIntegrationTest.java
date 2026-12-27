@@ -113,6 +113,9 @@ class MunicipalityDeletionIntegrationTest {
 		assertEquals(SecurityTestSupport.NOW,
 				((Timestamp) audit.get("deleted_at")).toInstant());
 
+		mockMvc.perform(get("/api/v1/municipalities/{id}", originalId)
+				.header("Authorization", adminAuthorization()))
+				.andExpect(status().isNotFound());
 		mockMvc.perform(get("/api/v1/municipalities/by-code/{code}", "AB1234")
 				.header("Authorization", adminAuthorization()))
 				.andExpect(status().isNotFound());
@@ -209,6 +212,14 @@ class MunicipalityDeletionIntegrationTest {
 			assertEquals("Sainte-Marie", unchanged.getName());
 			assertEquals(0L, unchanged.getVersion());
 			assertEquals(0, auditCount(municipalityId));
+			mockMvc.perform(get("/api/v1/municipalities/by-code/{code}", "AB1234")
+					.header("Authorization", adminAuthorization()))
+					.andExpect(status().isOk());
+			mockMvc.perform(get("/api/v1/municipalities")
+					.param("codePrefix", "AB1234")
+					.header("Authorization", adminAuthorization()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content[0].code").value("AB1234"));
 		} finally {
 			removeTestAuditFailureTrigger();
 		}

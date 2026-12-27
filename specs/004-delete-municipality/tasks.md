@@ -148,13 +148,13 @@ description: "Implementation tasks for physical, version-guarded municipality de
 
 **Purpose**: Complete contract/regression validation and preserve approval boundaries without implementing DEL-015.
 
-- [ ] T056 Extend the cumulative contract checks to assert DELETE-by-code, no DELETE body, individual GET ETags, all approved statuses/error codes, and no POST/list ETags in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
-- [ ] T057 Add regression assertions after T056 that no audit retention, archival, purge, cascade, UUID deletion, soft deletion, or new reason behavior was introduced in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
-- [ ] T058 Run the complete prescribed verification `./mvnw clean test` defined by `pom.xml` from the repository root and record the exact result, including any Docker/Testcontainers or skipped-test gap
-- [ ] T059 Re-run the approved quickstart selectors and scenarios with the commands in `specs/004-delete-municipality/quickstart.md`, recording reproducible evidence without modifying the approved quickstart
-- [ ] T060 Compare the implemented route, headers, body, and responses against `specs/004-delete-municipality/contracts/openapi.yaml` and correct implementation/test drift only; do not modify the approved contract
-- [ ] T061 Review `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityDeletionService.java`, `src/main/java/com/wilkom/citymanagementapi/audit/application/listener/MunicipalityDeletedEventListener.java`, and related changed test files for package-by-feature boundaries, record invariants, controlled constructors, no `@Data` on JPA entities, unused imports, and absence of sensitive JWT/header logging
-- [ ] T062 Confirm all implementation trace points preserve DEL-001 through DEL-014 and DEL-016 and explicitly leave DEL-015 unresolved by checking `docs/decisions/004-delete-municipality.md`; document any remaining verification gap in the implementation completion report
+- [X] T056 Extend the cumulative contract checks to assert DELETE-by-code, no DELETE body, individual GET ETags, all approved statuses/error codes, and no POST/list ETags in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
+- [X] T057 Add regression assertions after T056 that no audit retention, archival, purge, cascade, UUID deletion, soft deletion, or new reason behavior was introduced in `src/test/java/com/wilkom/citymanagementapi/municipality/api/controller/MunicipalityScopeTest.java`
+- [X] T058 Run the complete prescribed verification `./mvnw clean test` defined by `pom.xml` from the repository root and record the exact result, including any Docker/Testcontainers or skipped-test gap
+- [X] T059 Re-run the approved quickstart selectors and scenarios with the commands in `specs/004-delete-municipality/quickstart.md`, recording reproducible evidence without modifying the approved quickstart
+- [X] T060 Compare the implemented route, headers, body, and responses against `specs/004-delete-municipality/contracts/openapi.yaml` and correct implementation/test drift only; do not modify the approved contract
+- [X] T061 Review `src/main/java/com/wilkom/citymanagementapi/municipality/application/service/MunicipalityDeletionService.java`, `src/main/java/com/wilkom/citymanagementapi/audit/application/listener/MunicipalityDeletedEventListener.java`, and related changed test files for package-by-feature boundaries, record invariants, controlled constructors, no `@Data` on JPA entities, unused imports, and absence of sensitive JWT/header logging
+- [X] T062 Confirm all implementation trace points preserve DEL-001 through DEL-014 and DEL-016 and explicitly leave DEL-015 unresolved by checking `docs/decisions/004-delete-municipality.md`; document any remaining verification gap in the implementation completion report
 
 ---
 

@@ -1,18 +1,23 @@
 package com.wilkom.citymanagementapi.municipality.api.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.wilkom.citymanagementapi.security.SecurityTestClockConfiguration;
 import com.wilkom.citymanagementapi.security.SecurityTestSupport;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -23,14 +28,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
@@ -88,6 +98,9 @@ class MunicipalityScopeTest {
 	@Autowired
 	RequestMappingHandlerMapping handlerMapping;
 
+	@Autowired
+	JdbcTemplate jdbcTemplate;
+
 	@DynamicPropertySource
 	static void applicationProperties(DynamicPropertyRegistry registry) {
 		registry.add("spring.datasource.url", postgres::getJdbcUrl);
@@ -121,6 +134,147 @@ class MunicipalityScopeTest {
 						.toArray(Route[]::new)));
 		assertEquals(FEATURE_004_ROUTES, feature004Routes);
 		assertEquals(feature004Routes, municipalityControllerRoutes());
+	}
+
+	@Test
+	void deletionContractDefinesTheApprovedRequestAndErrorSurface() throws IOException {
+		Map<?, ?> contract = contractDocument(FEATURE_004_CONTRACT);
+		Map<?, ?> deletion = contractOperation(
+				contract, MUNICIPALITIES_PATH + "/by-code/{code}", "delete");
+
+		assertFalse(deletion.containsKey("requestBody"));
+		assertEquals(
+				Set.of("204", "400", "401", "403", "404", "409", "412", "428", "503", "500"),
+				responseCodes(deletion));
+
+		Map<?, ?> schemas = nestedMap(contract, "components", "schemas");
+		Map<?, ?> problem = assertInstanceOf(Map.class, schemas.get("Problem"));
+		Map<?, ?> properties = assertInstanceOf(Map.class, problem.get("properties"));
+		Map<?, ?> errorCode = assertInstanceOf(Map.class, properties.get("errorCode"));
+		List<?> errorCodeValues = assertInstanceOf(List.class, errorCode.get("enum"));
+		Set<?> errorCodes = new HashSet<>(errorCodeValues);
+		assertTrue(errorCodes.containsAll(Set.of(
+				"INVALID_MUNICIPALITY_CODE",
+				"INVALID_DELETION_REASON",
+				"INVALID_IF_MATCH",
+				"UNAUTHENTICATED",
+				"FORBIDDEN",
+				"MUNICIPALITY_NOT_FOUND",
+				"MUNICIPALITY_IN_USE",
+				"MUNICIPALITY_VERSION_MISMATCH",
+				"PRECONDITION_REQUIRED",
+				"DEPENDENCY_CHECK_UNAVAILABLE",
+				"INTERNAL_ERROR")));
+	}
+
+	@Test
+	void individualRetrievalsExposeEquivalentStrongEtagsButCreationAndListingDoNot()
+			throws Exception {
+		MvcResult created = mockMvc.perform(post(MUNICIPALITIES_PATH)
+				.header("Authorization", bearer(adminToken()))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"code":"T05600","name":"Contract Check Municipality"}
+						"""))
+				.andExpect(status().isCreated())
+				.andExpect(header().doesNotExist(HttpHeaders.ETAG))
+				.andReturn();
+		String location = created.getResponse().getHeader(HttpHeaders.LOCATION);
+		assertNotNull(location);
+		String locationPath = URI.create(location).getPath();
+		String id = locationPath.substring(locationPath.lastIndexOf('/') + 1);
+
+		MvcResult byId = mockMvc.perform(get(MUNICIPALITIES_PATH + "/{id}", id)
+				.header("Authorization", bearer(adminToken())))
+				.andExpect(status().isOk())
+				.andReturn();
+		MvcResult byCode = mockMvc.perform(get(MUNICIPALITIES_PATH + "/by-code/T05600")
+				.header("Authorization", bearer(adminToken())))
+				.andExpect(status().isOk())
+				.andReturn();
+		MvcResult listing = mockMvc.perform(get(MUNICIPALITIES_PATH)
+				.header("Authorization", bearer(adminToken())))
+				.andExpect(status().isOk())
+				.andExpect(header().doesNotExist(HttpHeaders.ETAG))
+				.andReturn();
+
+		String byIdEtag = byId.getResponse().getHeader(HttpHeaders.ETAG);
+		String byCodeEtag = byCode.getResponse().getHeader(HttpHeaders.ETAG);
+		assertNotNull(byIdEtag);
+		assertTrue(byIdEtag.startsWith("\"") && byIdEtag.endsWith("\""));
+		assertFalse(byIdEtag.startsWith("W/"));
+		assertEquals(byIdEtag, byCodeEtag);
+		assertEquals(byId.getResponse().getContentAsString(),
+				byCode.getResponse().getContentAsString());
+	}
+
+	@Test
+	void onlyTheApprovedDeletionReasonAndOperationsAreExposed() throws Exception {
+		Map<?, ?> contract = contractDocument(FEATURE_004_CONTRACT);
+		Map<?, ?> parameters = nestedMap(contract, "components", "parameters");
+		Map<?, ?> deletionReason = assertInstanceOf(Map.class, parameters.get("DeletionReason"));
+		Map<?, ?> reasonSchema = assertInstanceOf(Map.class, deletionReason.get("schema"));
+		assertEquals("REGISTERED_BY_MISTAKE", reasonSchema.get("const"));
+
+		Set<String> implementedRoutes = municipalityControllerRoutes().stream()
+				.map(route -> route.path() + ":" + route.method())
+				.collect(Collectors.toSet());
+		assertEquals(
+				FEATURE_004_ROUTES.stream()
+						.map(route -> route.path() + ":" + route.method())
+						.collect(Collectors.toSet()),
+				implementedRoutes);
+		assertFalse(implementedRoutes.stream().anyMatch(route ->
+				route.toLowerCase(Locale.ROOT).matches(".*(audit|archive|purge|retention|restore).*")));
+
+		for (String reason : new String[] { null, "", "ADDITIONAL_REASON" }) {
+			MockHttpServletRequestBuilder request = delete(
+					MUNICIPALITIES_PATH + "/by-code/AB1234")
+					.header("Authorization", bearer(deletionAdminToken()));
+			if (reason != null) {
+				request.header("Deletion-Reason", reason);
+			}
+			mockMvc.perform(request)
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.errorCode").value("INVALID_DELETION_REASON"));
+		}
+	}
+
+	@Test
+	void deletionStorageHasNoSoftDeleteStateOrCascadeRetentionTables() {
+		List<String> municipalityColumns = jdbcTemplate.queryForList("""
+				SELECT column_name
+				FROM information_schema.columns
+				WHERE table_schema = current_schema()
+				  AND table_name = 'municipality'
+				""", String.class);
+		assertTrue(municipalityColumns.containsAll(Set.of("id", "code", "name", "version")),
+				"Expected municipality columns from the approved migrations");
+		assertFalse(municipalityColumns.contains("deleted"));
+		assertFalse(municipalityColumns.contains("deleted_at"));
+
+		List<String> deletionTables = jdbcTemplate.queryForList("""
+				SELECT table_name
+				FROM information_schema.tables
+				WHERE table_schema = current_schema()
+				  AND table_type = 'BASE TABLE'
+				  AND table_name LIKE 'municipality_deletion_%'
+				""", String.class);
+		assertEquals(List.of("municipality_deletion_audit"), deletionTables);
+
+		Integer cascadingMunicipalityForeignKeys = jdbcTemplate.queryForObject("""
+				SELECT COUNT(*)
+				FROM pg_constraint constraint_definition
+				JOIN pg_class referenced_table
+				  ON referenced_table.oid = constraint_definition.confrelid
+				JOIN pg_namespace table_schema
+				  ON table_schema.oid = referenced_table.relnamespace
+				WHERE constraint_definition.contype = 'f'
+				  AND constraint_definition.confdeltype = 'c'
+				  AND table_schema.nspname = current_schema()
+				  AND referenced_table.relname = 'municipality'
+				""", Integer.class);
+		assertEquals(0, cascadingMunicipalityForeignKeys);
 	}
 
 	@Test
@@ -178,23 +332,47 @@ class MunicipalityScopeTest {
 	}
 
 	private Set<Route> contractRoutes(String contract) throws IOException {
-		Path contractPath = Path.of(contract);
-		try (var input = Files.newInputStream(contractPath)) {
-			Map<?, ?> document = assertInstanceOf(Map.class, new Yaml().load(input));
-			Map<?, ?> paths = assertInstanceOf(Map.class, document.get("paths"));
-			Set<Route> routes = new HashSet<>();
-			for (Map.Entry<?, ?> pathEntry : paths.entrySet()) {
-				String path = assertInstanceOf(String.class, pathEntry.getKey());
-				Map<?, ?> operations = assertInstanceOf(Map.class, pathEntry.getValue());
-				for (Object key : operations.keySet()) {
-					if (key instanceof String method && isHttpMethod(method)) {
-						routes.add(new Route(path,
-								RequestMethod.valueOf(method.toUpperCase(Locale.ROOT))));
-					}
-				}
+		Map<?, ?> document = contractDocument(contract);
+		Map<?, ?> paths = assertInstanceOf(Map.class, document.get("paths"));
+		Set<Route> routes = new HashSet<>();
+		for (Map.Entry<?, ?> pathEntry : paths.entrySet()) {
+			String path = assertInstanceOf(String.class, pathEntry.getKey());
+			Map<?, ?> operations = assertInstanceOf(Map.class, pathEntry.getValue());
+			for (Object key : operations.keySet()) {
+				if (key instanceof String method && isHttpMethod(method)) {
+					routes.add(new Route(path,
+							RequestMethod.valueOf(method.toUpperCase(Locale.ROOT))));
 			}
-			return routes;
+			}
 		}
+		return routes;
+	}
+
+	private Map<?, ?> contractDocument(String contract) throws IOException {
+		try (var input = Files.newInputStream(Path.of(contract))) {
+			return assertInstanceOf(Map.class, new Yaml().load(input));
+		}
+	}
+
+	private Map<?, ?> contractOperation(Map<?, ?> contract, String path, String method) {
+		Map<?, ?> paths = assertInstanceOf(Map.class, contract.get("paths"));
+		Map<?, ?> pathItem = assertInstanceOf(Map.class, paths.get(path));
+		return assertInstanceOf(Map.class, pathItem.get(method));
+	}
+
+	private Set<String> responseCodes(Map<?, ?> operation) {
+		Map<?, ?> responses = assertInstanceOf(Map.class, operation.get("responses"));
+		return responses.keySet().stream()
+				.map(Object::toString)
+				.collect(Collectors.toSet());
+	}
+
+	private Map<?, ?> nestedMap(Map<?, ?> source, String... keys) {
+		Map<?, ?> current = source;
+		for (String key : keys) {
+			current = assertInstanceOf(Map.class, current.get(key));
+		}
+		return current;
 	}
 
 	private Set<Route> municipalityControllerRoutes() {
@@ -236,6 +414,13 @@ class MunicipalityScopeTest {
 	private String adminToken() {
 		Instant expiresAt = SecurityTestSupport.NOW.plusSeconds(60);
 		return SecurityTestSupport.token(expiresAt, Map.of("roles", new String[] { "ADMIN" }));
+	}
+
+	private String deletionAdminToken() {
+		Instant expiresAt = SecurityTestSupport.NOW.plusSeconds(60);
+		return SecurityTestSupport.token(expiresAt, Map.of(
+				"roles", new String[] { "ADMIN" },
+				"sub", "administrator-123"));
 	}
 
 	private String bearer(String token) {
