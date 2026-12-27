@@ -1,9 +1,11 @@
 package com.wilkom.citymanagementapi.municipality.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -13,15 +15,24 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.wilkom.citymanagementapi.municipality.application.command.MunicipalityDeletionCommand;
+import com.wilkom.citymanagementapi.municipality.application.exception.InvalidIfMatchException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityDependencyCheckUnavailableException;
+import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityInUseException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityVersionMismatchException;
+import com.wilkom.citymanagementapi.municipality.application.exception.PreconditionRequiredException;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityEntity;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityRepository;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,12 +42,22 @@ class MunicipalityDeletionServiceTest {
 	private static final String VALID_IF_MATCH = "\"123e4567-e89b-12d3-a456-426614174000:0\"";
 	private MunicipalityRepository municipalityRepository;
 	private MunicipalityDeletionService deletionService;
+	private ObjectProvider<MunicipalityDeletionDependencyVerifier> verifierProvider;
+	private MunicipalityDeletionDependencyVerifier verifier;
 
 	@BeforeEach
 	void setUp() {
 		municipalityRepository = mock(MunicipalityRepository.class);
+		verifierProvider = mock(ObjectProvider.class);
+		verifier = mock(MunicipalityDeletionDependencyVerifier.class);
+		when(verifierProvider.getIfAvailable()).thenReturn(verifier);
+		when(verifier.verify(anyString()))
+				.thenReturn(MunicipalityDeletionDependencyOutcome.UNREFERENCED);
 		deletionService = new MunicipalityDeletionService(
-				new MunicipalityDeletionService.DeletionTransaction(municipalityRepository));
+				new MunicipalityDeletionService.DeletionTransaction(
+						municipalityRepository,
+						new MunicipalityIfMatchParser(),
+						verifierProvider));
 	}
 
 	@Test
@@ -63,19 +84,115 @@ class MunicipalityDeletionServiceTest {
 
 	@Test
 	void doesNotExposePhysicalDeletionBeforeMandatorySafeguardsAreAvailable() {
-		MunicipalityEntity municipality = new MunicipalityEntity(
-				UUID.fromString("123e4567-e89b-12d3-a456-426614174000"),
-				"AB1234",
-				"Sainte-Marie");
+		MunicipalityEntity municipality = existingMunicipality();
 		when(municipalityRepository.findByCode("AB1234"))
 				.thenReturn(Optional.of(municipality));
 
-		assertThrows(MunicipalityDependencyCheckUnavailableException.class,
+		assertThrows(IllegalStateException.class,
 				() -> deletionService.delete(validCommand("AB1234")));
 
 		verify(municipalityRepository).findByCode("AB1234");
 		verify(municipalityRepository, never()).delete(municipality);
 		verify(municipalityRepository, never()).deleteById(municipality.getId());
+	}
+
+	@Test
+	void checksExistenceBeforeARequiredPrecondition() {
+		when(municipalityRepository.findByCode("ZZ9999")).thenReturn(Optional.empty());
+
+		assertThrows(MunicipalityNotFoundException.class, () -> deletionService.delete(
+				command("ZZ9999", null)));
+
+		verify(verifierProvider, never()).getIfAvailable();
+	}
+
+	@Test
+	void reportsMissingIfMatchBeforeCheckingDependencyAvailability() {
+		givenMunicipality();
+
+		assertThrows(PreconditionRequiredException.class,
+				() -> deletionService.delete(command("AB1234", null)));
+
+		verify(verifierProvider, never()).getIfAvailable();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", " ", "*", "not-an-etag", "\"one\", \"two\"" })
+	void rejectsMalformedWildcardOrMultipleIfMatchValuesBeforeDependencyCheck(String ifMatch) {
+		givenMunicipality();
+
+		assertThrows(InvalidIfMatchException.class,
+				() -> deletionService.delete(command("AB1234", ifMatch)));
+
+		verify(verifierProvider, never()).getIfAvailable();
+	}
+
+	@Test
+	void checksDependencyAvailabilityBeforeComparingAStaleEtag() {
+		givenMunicipality();
+		when(verifier.verify("AB1234"))
+				.thenReturn(MunicipalityDeletionDependencyOutcome.UNAVAILABLE);
+
+		assertThrows(MunicipalityDependencyCheckUnavailableException.class,
+				() -> deletionService.delete(command("AB1234", "\"stale\"")));
+	}
+
+	@Test
+	void rejectsAReferencedMunicipalityBeforeComparingAStaleEtag() {
+		givenMunicipality();
+		when(verifier.verify("AB1234"))
+				.thenReturn(MunicipalityDeletionDependencyOutcome.REFERENCED);
+
+		assertThrows(MunicipalityInUseException.class,
+				() -> deletionService.delete(command("AB1234", "\"stale\"")));
+	}
+
+	@ParameterizedTest
+	@MethodSource("weakEtagFailureOutcomes")
+	void preservesDependencyFailurePrecedenceForWeakEtags(
+			MunicipalityDeletionDependencyOutcome outcome,
+			Class<? extends RuntimeException> expectedFailure) {
+		givenMunicipality();
+		when(verifier.verify("AB1234")).thenReturn(outcome);
+
+		assertThrows(expectedFailure,
+				() -> deletionService.delete(command("AB1234", "W/" + VALID_IF_MATCH)));
+
+		verify(verifier, times(1)).verify("AB1234");
+		verify(municipalityRepository, never()).delete(any(MunicipalityEntity.class));
+		verify(municipalityRepository, never()).deleteById(any());
+		verify(municipalityRepository, never()).flush();
+	}
+
+	@Test
+	void reportsAStaleStrongEtagAsMismatchAfterDependencyVerification() {
+		givenMunicipality();
+
+		assertThrows(MunicipalityVersionMismatchException.class,
+				() -> deletionService.delete(command("AB1234", "\"stale\"")));
+
+		verify(verifier).verify("AB1234");
+		verify(municipalityRepository, never()).delete(any(MunicipalityEntity.class));
+	}
+
+	@Test
+	void failsClosedWhenTheVerifierIsMissingOrThrows() {
+		givenMunicipality();
+		when(verifierProvider.getIfAvailable()).thenReturn(null);
+
+		assertThrows(MunicipalityDependencyCheckUnavailableException.class,
+				() -> deletionService.delete(validCommand("AB1234")));
+
+		when(verifierProvider.getIfAvailable()).thenReturn(verifier);
+		doThrow(new IllegalStateException("private verifier detail"))
+				.when(verifier).verify("AB1234");
+
+		MunicipalityDependencyCheckUnavailableException failure = assertThrows(
+				MunicipalityDependencyCheckUnavailableException.class,
+				() -> deletionService.delete(validCommand("AB1234")));
+		assertNotNull(failure.getCause());
+		assertEquals("private verifier detail", failure.getCause().getMessage());
+		verify(municipalityRepository, never()).delete(any(MunicipalityEntity.class));
 	}
 
 	@Test
@@ -135,11 +252,39 @@ class MunicipalityDeletionServiceTest {
 	}
 
 	private MunicipalityDeletionCommand validCommand(String code) {
+		return command(code, VALID_IF_MATCH);
+	}
+
+	private MunicipalityDeletionCommand command(String code, String ifMatch) {
 		return new MunicipalityDeletionCommand(
-				code,
-				"REGISTERED_BY_MISTAKE",
-				VALID_IF_MATCH,
-				"https://issuer.example.test",
-				"admin-123");
+				code, "REGISTERED_BY_MISTAKE", ifMatch,
+				"https://issuer.example.test", "admin-123");
+	}
+
+	private MunicipalityEntity existingMunicipality() {
+		MunicipalityEntity municipality = mock(MunicipalityEntity.class);
+		when(municipality.getId())
+				.thenReturn(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"));
+		when(municipality.getVersion()).thenReturn(0L);
+		return municipality;
+	}
+
+	private void givenMunicipality() {
+		MunicipalityEntity municipality = existingMunicipality();
+		when(municipalityRepository.findByCode("AB1234"))
+				.thenReturn(Optional.of(municipality));
+	}
+
+	private static Stream<Arguments> weakEtagFailureOutcomes() {
+		return Stream.of(
+				Arguments.of(
+						MunicipalityDeletionDependencyOutcome.UNAVAILABLE,
+						MunicipalityDependencyCheckUnavailableException.class),
+				Arguments.of(
+						MunicipalityDeletionDependencyOutcome.REFERENCED,
+						MunicipalityInUseException.class),
+				Arguments.of(
+						MunicipalityDeletionDependencyOutcome.UNREFERENCED,
+						MunicipalityVersionMismatchException.class));
 	}
 }

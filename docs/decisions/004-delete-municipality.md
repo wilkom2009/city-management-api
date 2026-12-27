@@ -183,6 +183,20 @@ Require exactly one strong ETag. A missing header returns 428
 - Missing verifier or verification failure returns 503 and fails closed.
 - Production logic must not contain hardcoded municipality business codes.
 
+#### Approved simulator isolation clarification
+
+When explicitly enabled, the dependency simulator requires
+exactly one active Spring profile, either `local` or `test`.
+
+Any unauthorized, missing or conflicting active profile
+configuration must prevent application startup.
+
+When disabled, the simulator must not be registered.
+An unavailable dependency verifier must result in HTTP 503
+at the dependency verification stage.
+
+Approved by Wilson Koffi KOMLAN on 2026-12-27.
+
 ### DEL-015 — Audit Retention Policy
 
 Remains open. No retention, archival, purge, or legal/compliance ownership
@@ -206,11 +220,11 @@ policy is defined by this feature.
 
 ## Decision Status
 
-| ID      | Decision                        | Status   | Blocking stage          |
-| ------- | ------------------------------- | -------- | ----------------------- |
-| DEL-014 | Dependency verification         | APPROVED | None                    |
-| DEL-015 | Audit retention policy          | OPEN     | Non-blocking governance |
-| DEL-016 | Strong ETag and concurrency     | APPROVED | None                    |
+| ID      | Decision                    | Status   | Blocking stage          |
+| ------- | --------------------------- | -------- | ----------------------- |
+| DEL-014 | Dependency verification     | APPROVED | None                    |
+| DEL-015 | Audit retention policy      | OPEN     | Non-blocking governance |
+| DEL-016 | Strong ETag and concurrency | APPROVED | None                    |
 
 ## Approved Architectural Direction
 

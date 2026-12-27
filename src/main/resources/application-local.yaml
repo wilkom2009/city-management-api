@@ -1,0 +1,6 @@
+municipality:
+  deletion:
+    dependency-simulator:
+      enabled: true
+      default-outcome: UNREFERENCED
+      outcomes: {}
