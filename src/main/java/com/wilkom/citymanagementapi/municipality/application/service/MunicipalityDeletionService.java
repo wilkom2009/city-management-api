@@ -5,11 +5,15 @@ import com.wilkom.citymanagementapi.municipality.application.exception.Municipal
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityInUseException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityVersionMismatchException;
+import com.wilkom.citymanagementapi.municipality.domain.MunicipalityDeletedEvent;
 import com.wilkom.citymanagementapi.municipality.domain.MunicipalityEtag;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityEntity;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityRepository;
+import java.time.Clock;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
@@ -40,6 +44,8 @@ public class MunicipalityDeletionService {
 		private final MunicipalityRepository municipalityRepository;
 		private final MunicipalityIfMatchParser ifMatchParser;
 		private final ObjectProvider<MunicipalityDeletionDependencyVerifier> verifierProvider;
+		private final ApplicationEventPublisher eventPublisher;
+		private final Clock clock;
 
 		@Transactional
 		public void delete(MunicipalityDeletionCommand command) {
@@ -54,9 +60,15 @@ public class MunicipalityDeletionService {
 				throw new MunicipalityVersionMismatchException();
 			}
 
-			// Keep physical deletion unavailable until mandatory audit persistence is integrated.
-			throw new IllegalStateException(
-					"Municipality deletion requires the mandatory audit integration");
+			municipalityRepository.delete(municipality);
+			eventPublisher.publishEvent(new MunicipalityDeletedEvent(
+					municipality.getId(),
+					municipality.getCode(),
+					municipality.getName(),
+					command.administratorIssuer(),
+					command.administratorSubject(),
+					command.deletionReason(),
+					Instant.now(clock)));
 		}
 
 		@Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)

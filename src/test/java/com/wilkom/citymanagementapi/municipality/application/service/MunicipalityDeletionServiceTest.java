@@ -21,8 +21,12 @@ import com.wilkom.citymanagementapi.municipality.application.exception.Municipal
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityNotFoundException;
 import com.wilkom.citymanagementapi.municipality.application.exception.MunicipalityVersionMismatchException;
 import com.wilkom.citymanagementapi.municipality.application.exception.PreconditionRequiredException;
+import com.wilkom.citymanagementapi.municipality.domain.MunicipalityDeletedEvent;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityEntity;
 import com.wilkom.citymanagementapi.municipality.infrastructure.persistence.MunicipalityRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -32,7 +36,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,12 +50,14 @@ class MunicipalityDeletionServiceTest {
 	private MunicipalityDeletionService deletionService;
 	private ObjectProvider<MunicipalityDeletionDependencyVerifier> verifierProvider;
 	private MunicipalityDeletionDependencyVerifier verifier;
+	private ApplicationEventPublisher eventPublisher;
 
 	@BeforeEach
 	void setUp() {
 		municipalityRepository = mock(MunicipalityRepository.class);
 		verifierProvider = mock(ObjectProvider.class);
 		verifier = mock(MunicipalityDeletionDependencyVerifier.class);
+		eventPublisher = mock(ApplicationEventPublisher.class);
 		when(verifierProvider.getIfAvailable()).thenReturn(verifier);
 		when(verifier.verify(anyString()))
 				.thenReturn(MunicipalityDeletionDependencyOutcome.UNREFERENCED);
@@ -57,7 +65,9 @@ class MunicipalityDeletionServiceTest {
 				new MunicipalityDeletionService.DeletionTransaction(
 						municipalityRepository,
 						new MunicipalityIfMatchParser(),
-						verifierProvider));
+						verifierProvider,
+						eventPublisher,
+						Clock.fixed(Instant.parse("2026-12-27T12:30:00Z"), ZoneOffset.UTC)));
 	}
 
 	@Test
@@ -83,17 +93,28 @@ class MunicipalityDeletionServiceTest {
 	}
 
 	@Test
-	void doesNotExposePhysicalDeletionBeforeMandatorySafeguardsAreAvailable() {
+	void deletesAndPublishesTheCompleteSnapshotAfterAllSafeguardsPass() {
 		MunicipalityEntity municipality = existingMunicipality();
 		when(municipalityRepository.findByCode("AB1234"))
 				.thenReturn(Optional.of(municipality));
+		when(municipality.getCode()).thenReturn("AB1234");
+		when(municipality.getName()).thenReturn("Sainte-Marie");
 
-		assertThrows(IllegalStateException.class,
-				() -> deletionService.delete(validCommand("AB1234")));
+		deletionService.delete(validCommand("AB1234"));
 
 		verify(municipalityRepository).findByCode("AB1234");
-		verify(municipalityRepository, never()).delete(municipality);
-		verify(municipalityRepository, never()).deleteById(municipality.getId());
+		verify(municipalityRepository).delete(municipality);
+		ArgumentCaptor<MunicipalityDeletedEvent> eventCaptor =
+				ArgumentCaptor.forClass(MunicipalityDeletedEvent.class);
+		verify(eventPublisher).publishEvent(eventCaptor.capture());
+		MunicipalityDeletedEvent event = eventCaptor.getValue();
+		assertEquals(municipality.getId(), event.municipalityId());
+		assertEquals("AB1234", event.municipalityCode());
+		assertEquals("Sainte-Marie", event.municipalityName());
+		assertEquals("https://issuer.example.test", event.administratorIssuer());
+		assertEquals("admin-123", event.administratorSubject());
+		assertEquals("REGISTERED_BY_MISTAKE", event.deletionReason());
+		assertEquals(Instant.parse("2026-12-27T12:30:00Z"), event.deletionTimestamp());
 	}
 
 	@Test

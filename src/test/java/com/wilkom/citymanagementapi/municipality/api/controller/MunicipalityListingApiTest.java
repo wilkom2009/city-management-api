@@ -26,6 +26,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -227,7 +228,7 @@ class MunicipalityListingApiTest {
 
 	@Test
 	void rejectsTheCompleteMalformedCombinedQueryMatrixSanitized() throws Exception {
-		var requests = new org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder[] {
+		var requests = new MockHttpServletRequestBuilder[] {
 			get("/api/v1/municipalities").param("page", ""),
 			get("/api/v1/municipalities").param("page", "sensitive-page"),
 			get("/api/v1/municipalities").param("page", "0", "1"),
@@ -273,7 +274,7 @@ class MunicipalityListingApiTest {
 	}
 
 	private void assertInvalidPagination(
-			org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
+			MockHttpServletRequestBuilder request)
 			throws Exception {
 		clearInvocations(repositorySpy);
 

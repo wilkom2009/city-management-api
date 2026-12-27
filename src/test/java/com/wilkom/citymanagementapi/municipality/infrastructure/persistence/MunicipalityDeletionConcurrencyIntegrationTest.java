@@ -24,7 +24,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,7 +36,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@Disabled("Execution requires T039 and the complete audit integration from T048-T054")
 @Testcontainers
 @SpringBootTest
 @ActiveProfiles("test")
@@ -88,8 +86,7 @@ class MunicipalityDeletionConcurrencyIntegrationTest {
 
 			assertEquals(1, (firstFailure == null ? 1 : 0) + (secondFailure == null ? 1 : 0));
 			RuntimeException losingFailure = firstFailure == null ? secondFailure : firstFailure;
-			assertTrue(losingFailure instanceof MunicipalityNotFoundException
-					|| losingFailure instanceof MunicipalityVersionMismatchException);
+			assertInstanceOf(MunicipalityNotFoundException.class, losingFailure);
 			assertEquals(1, auditCount(municipality.getId()));
 			assertTrue(municipalityRepository.findByCode(code).isEmpty());
 			verify(verifier, times(2)).verify(code);
