@@ -2,6 +2,7 @@ package com.wilkom.citymanagementapi.municipality.application.service;
 
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
 
 public record MunicipalityDeletionActor(String issuer, String subject) {
 
@@ -15,7 +16,7 @@ public record MunicipalityDeletionActor(String issuer, String subject) {
 			throw new AuthenticationCredentialsNotFoundException("Validated JWT is required");
 		}
 		return new MunicipalityDeletionActor(
-				principal.getIssuer() == null ? null : principal.getIssuer().toString(),
+				principal.getClaimAsString(JwtClaimNames.ISS),
 				principal.getSubject());
 	}
 

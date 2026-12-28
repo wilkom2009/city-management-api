@@ -23,21 +23,30 @@ public final class SecurityTestSupport {
 	}
 
 	public static void registerJwtProperties(DynamicPropertyRegistry registry) {
+		registerJwtProperties(registry, ISSUER);
+	}
+
+	public static void registerJwtProperties(DynamicPropertyRegistry registry, String issuer) {
 		registry.add("security.jwt.public-key", () -> publicKeyPem(SIGNING_KEY));
-		registry.add("security.jwt.issuer", () -> ISSUER);
+		registry.add("security.jwt.issuer", () -> issuer);
 		registry.add("security.jwt.audience", () -> AUDIENCE);
 	}
 
 	public static String token(Instant expiresAt, Map<String, Object> additionalClaims) {
-		return sign(SIGNING_KEY.getPrivate(), expiresAt, additionalClaims);
+		return token(ISSUER, expiresAt, additionalClaims);
+	}
+
+	public static String token(String issuer, Instant expiresAt,
+			Map<String, Object> additionalClaims) {
+		return sign(SIGNING_KEY.getPrivate(), issuer, expiresAt, additionalClaims, true);
 	}
 
 	static String token(KeyPair keyPair, Instant expiresAt, Map<String, Object> additionalClaims) {
-		return sign(keyPair.getPrivate(), expiresAt, additionalClaims);
+		return sign(keyPair.getPrivate(), ISSUER, expiresAt, additionalClaims, true);
 	}
 
 	static String tokenWithoutAudience(Instant expiresAt, Map<String, Object> additionalClaims) {
-		return sign(SIGNING_KEY.getPrivate(), expiresAt, additionalClaims, false);
+		return sign(SIGNING_KEY.getPrivate(), ISSUER, expiresAt, additionalClaims, false);
 	}
 
 	static String publicKeyPem(KeyPair keyPair) {
@@ -56,19 +65,14 @@ public final class SecurityTestSupport {
 		}
 	}
 
-	private static String sign(java.security.PrivateKey privateKey, Instant expiresAt,
-			Map<String, Object> additionalClaims) {
-		return sign(privateKey, expiresAt, additionalClaims, true);
-	}
-
-	private static String sign(java.security.PrivateKey privateKey, Instant expiresAt,
+	private static String sign(java.security.PrivateKey privateKey, String issuer, Instant expiresAt,
 			Map<String, Object> additionalClaims, boolean includeAudience) {
 		try {
 			Instant issuedAt = expiresAt != null && !expiresAt.isAfter(NOW)
 					? expiresAt.minusSeconds(1)
 					: NOW;
 			JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
-					.issuer(ISSUER)
+					.issuer(issuer)
 					.issueTime(java.util.Date.from(issuedAt));
 			if (includeAudience) {
 				claims.audience(AUDIENCE);
