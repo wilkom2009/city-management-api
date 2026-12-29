@@ -124,6 +124,14 @@ class MunicipalityDeletionIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content").isEmpty());
 
+		mockMvc.perform(delete("/api/v1/municipalities/by-code/{code}", "AB1234")
+				.header("Authorization", adminAuthorization())
+				.header("Deletion-Reason", "REGISTERED_BY_MISTAKE")
+				.header("If-Match", "\"123e4567-e89b-12d3-a456-426614174000:0\""))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.errorCode").value("MUNICIPALITY_NOT_FOUND"));
+		assertEquals(1, auditCount(originalId));
+
 		mockMvc.perform(post("/api/v1/municipalities")
 				.header("Authorization", adminAuthorization())
 				.contentType(MediaType.APPLICATION_JSON)

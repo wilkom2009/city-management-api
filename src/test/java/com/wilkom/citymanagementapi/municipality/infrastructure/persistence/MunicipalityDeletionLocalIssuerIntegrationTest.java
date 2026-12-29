@@ -69,6 +69,27 @@ class MunicipalityDeletionLocalIssuerIntegrationTest {
 	}
 
 	@Test
+	void validReaderWithNonUrlIssuerCannotDeleteEligibleMunicipality() throws Exception {
+		UUID municipalityId = UUID.randomUUID();
+		MunicipalityEntity municipality = municipalityRepository.saveAndFlush(
+				new MunicipalityEntity(municipalityId, "CD5678", "Reader Protected"));
+
+		mockMvc.perform(validDelete(
+						"CD5678", municipalityId, "reader-local", "READER",
+						municipality.getVersion()))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
+
+		MunicipalityEntity unchanged = municipalityRepository.findById(municipalityId)
+				.orElseThrow();
+		assertEquals(municipalityId, unchanged.getId());
+		assertEquals(municipality.getVersion(), unchanged.getVersion());
+		assertEquals(0, jdbcTemplate.queryForObject(
+				"select count(*) from municipality_deletion_audit where municipality_id = ?",
+				Integer.class, municipalityId));
+	}
+
+	@Test
 	void validAdminWithUnavailableVerifierReceivesServiceUnavailable() throws Exception {
 		UUID municipalityId = UUID.randomUUID();
 		municipalityRepository.saveAndFlush(
@@ -100,10 +121,20 @@ class MunicipalityDeletionLocalIssuerIntegrationTest {
 
 	private MockHttpServletRequestBuilder validDelete(
 			String code, UUID municipalityId, String subject) {
+		return validDelete(code, municipalityId, subject, "ADMIN");
+	}
+
+	private MockHttpServletRequestBuilder validDelete(
+			String code, UUID municipalityId, String subject, String role) {
+		return validDelete(code, municipalityId, subject, role, 0);
+	}
+
+	private MockHttpServletRequestBuilder validDelete(
+			String code, UUID municipalityId, String subject, String role, long version) {
 		return delete("/api/v1/municipalities/by-code/{code}", code)
-				.header("Authorization", bearer("ADMIN", subject))
+				.header("Authorization", bearer(role, subject))
 				.header("Deletion-Reason", "REGISTERED_BY_MISTAKE")
-				.header("If-Match", "\"" + municipalityId + ":0\"");
+				.header("If-Match", "\"" + municipalityId + ":" + version + "\"");
 	}
 
 	private String bearer(String role, String subject) {
